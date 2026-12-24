@@ -1,0 +1,14 @@
+{
+  "reklam": {
+    "acik": true,
+    "baslangicBolum": 6,
+    "gecisHerBolum": 3,
+    "gecisMinSaniye": 180,
+    "geriAlBolumBasi": 1,
+    "ipucuBolumBasi": 2,
+    "altinGunluk": 3
+  },
+  "altin": { "bolum": 20, "yildiz": 5, "altinMakara": 15, "reklam": 40, "vipCarpan": 2 },
+  "fiyat": { "geriAl": 60, "ipucu": 50, "yuva": 120 },
+  "yas": { "cocukUst": 12, "gencUst": 17 }
+}

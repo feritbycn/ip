@@ -9,8 +9,10 @@ import android.view.WindowManager;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+/** Oyunu yerel WebView içinde gösterir; reklam, mağaza ve kayıt köprüsünü kurar. */
 public class MainActivity extends Activity {
     private WebView game;
+    private Kopru kopru;
     private int safeTop, safeBottom;
 
     @Override public void onCreate(Bundle state) {
@@ -35,7 +37,8 @@ public class MainActivity extends Activity {
         game.setHapticFeedbackEnabled(false);
         game.setOnLongClickListener(v -> true);
         game.setWebViewClient(new WebViewClient() {
-            @Override public void onPageFinished(WebView view, String url) { applySafeArea(); }
+            @Override public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) { return true; }
+            @Override public void onPageFinished(WebView view, String url) { applySafeArea(); kopru.sayfaHazir(); }
         });
         // Kamera çentiği payını sayfaya bildir.
         game.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -48,6 +51,9 @@ public class MainActivity extends Activity {
             return v.onApplyWindowInsets(insets);
         });
         setContentView(game);
+        kopru = new Kopru(this, game);
+        game.addJavascriptInterface(kopru, "Android");
+        if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true);
         game.loadUrl("file:///android_asset/index.html");
     }
 
@@ -75,7 +81,8 @@ public class MainActivity extends Activity {
         game.evaluateJavascript("!!(window.onAndroidBack&&window.onAndroidBack())", handled -> { if (!"true".equals(handled)) finish(); });
     }
 
-    @Override protected void onPause() { game.onPause(); game.pauseTimers(); super.onPause(); }
-    @Override protected void onResume() { super.onResume(); game.onResume(); game.resumeTimers(); }
-    @Override protected void onDestroy() { if (game != null) { game.destroy(); game = null; } super.onDestroy(); }
+    // pauseTimers kullanılmaz: tüm WebView'leri, dolayısıyla açık reklamı da durdurur.
+    @Override protected void onPause() { game.onPause(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); game.onResume(); kopru.geriDondu(); }
+    @Override protected void onDestroy() { if (game != null) { kopru.kapat(); game.destroy(); game = null; } super.onDestroy(); }
 }

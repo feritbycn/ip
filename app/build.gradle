@@ -4,6 +4,11 @@ plugins { id 'com.android.application' }
 def storePath = System.getenv('RELEASE_KEYSTORE')
 def ownKey = storePath && file(storePath).exists()
 
+def ayar = new Properties()
+rootProject.file('oyun.properties').withInputStream { ayar.load(it) }
+def TEST = [uygulama: 'ca-app-pub-3940256099942544~3347511713', odullu: 'ca-app-pub-3940256099942544/5224354917', gecis: 'ca-app-pub-3940256099942544/1033173712']
+def metin = { String s -> '"' + (s ?: '').trim().replace('\\', '\\\\').replace('"', '\\"') + '"' }
+
 android {
     namespace 'com.ipatolyesi.game'
     compileSdk 36
@@ -12,8 +17,11 @@ android {
         minSdk 23
         targetSdk 36
         versionCode((System.getenv('BUILD_NUMBER') ?: '1').toInteger() + 1)
-        versionName '2.0'
+        versionName '3.0'
+        buildConfigField 'String', 'LISANS', metin(ayar['play.lisans'])
+        buildConfigField 'String', 'AYAR_ADRES', metin(ayar['ayar.adres'])
     }
+    buildFeatures { buildConfig true }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -27,9 +35,24 @@ android {
         }
     }
     buildTypes {
+        // Geliştirme sürümü her zaman test reklamı gösterir.
+        debug {
+            manifestPlaceholders = [admobUygulama: TEST.uygulama]
+            buildConfigField 'String', 'ODULLU', metin(TEST.odullu)
+            buildConfigField 'String', 'GECIS', metin(TEST.gecis)
+        }
         release {
+            manifestPlaceholders = [admobUygulama: ayar['admob.uygulama'].trim()]
+            buildConfigField 'String', 'ODULLU', metin(ayar['admob.odullu'])
+            buildConfigField 'String', 'GECIS', metin(ayar['admob.gecis'])
             minifyEnabled false
             signingConfig signingConfigs.release
         }
     }
+}
+
+dependencies {
+    implementation 'com.google.android.gms:play-services-ads:25.4.0'
+    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+    implementation 'com.android.billingclient:billing:9.1.0'
 }

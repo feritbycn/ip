@@ -1,0 +1,35 @@
+plugins { id 'com.android.application' }
+
+// Gizli anahtar tanımlıysa onunla, değilse depodaki TEST anahtarıyla imzalanır.
+def storePath = System.getenv('RELEASE_KEYSTORE')
+def ownKey = storePath && file(storePath).exists()
+
+android {
+    namespace 'com.ipatolyesi.game'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.ipatolyesi.game'
+        minSdk 23
+        targetSdk 36
+        versionCode((System.getenv('BUILD_NUMBER') ?: '1').toInteger() + 1)
+        versionName '2.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    signingConfigs {
+        release {
+            storeFile file(ownKey ? storePath : "$rootDir/signing/test.keystore")
+            storePassword ownKey ? System.getenv('RELEASE_STORE_PASSWORD') : 'android'
+            keyAlias ownKey ? System.getenv('RELEASE_KEY_ALIAS') : 'test'
+            keyPassword ownKey ? System.getenv('RELEASE_KEY_PASSWORD') : 'android'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+}

@@ -1,4 +1,6 @@
 'use strict';
+// Eski WebView sürümleri için
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h){this.rect(x,y,w,h)};
 /* ================= Ses, titreşim, çizim ve efektler ================= */
 const $=id=>document.getElementById(id),now=()=>performance.now();
 const shadeCache=new Map();

@@ -2,7 +2,7 @@
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#02353c"><title>İplik Atölyesi</title><link rel="stylesheet" href="style.css"></head>
 <body data-tema="atolye"><div class="giris" id="giris" role="img" aria-label="İplik Atölyesi yükleniyor"><div class="gk"><i><b id="girisBar"></b></i></div></div><main id="app">
 <header><button class="altinBtn" id="altinBtn" aria-label="Altın, mağazayı aç"><span id="altinNum">0</span></button><div class="bar" role="progressbar" aria-label="Bölüm ilerlemesi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="progress"></i><span id="level">Bölüm 1</span></div>
-<button class="gear" id="settings" aria-label="Menü"></button></header>
+<button class="hizBtn" id="hizBtn"><b>2x</b><small id="hizSure"></small><span id="hizVid"></span></button><button class="gear" id="settings" aria-label="Menü"></button></header>
 <section class="frame" id="frame" data-cerceve="cam"><div class="rod"></div><div class="score" id="score" aria-label="Puan"><svg id="starIcon" viewBox="0 0 24 24"><path d="m12 1.800 3.100 6.500 7.100.900-5.200 4.900 1.300 7.100L12 17.800l-6.300 3.400L7 14.100 1.800 9.200l7.100-.9Z" fill="#ffcf33" stroke="#e8820e" stroke-width="1.600" stroke-linejoin="round"/></svg><span id="scoreNum">0</span></div><canvas id="loom" width="1232" height="1120" aria-label="Sökülecek renkli örgü deseni"></canvas></section>
 <section class="tray" id="tray" aria-label="Makara tezgâhı"></section>
 <section id="rack" class="rack" aria-label="Makara kuyrukları"></section>
@@ -13,6 +13,7 @@
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true"><div class="modal-card" id="modalContent"></div></div><div class="toast" id="toast" role="status"></div>
 <script>if(+(navigator.userAgent.match(/Chrome\/(\d+)/)||[0,999])[1]<123)document.documentElement.className="eski"</script>
 <script src="js/desenler.js"></script>
+<script src="js/zorluk.js"></script>
 <script src="js/motor.js"></script>
 <script src="js/profil.js"></script>
 <script src="js/platform.js"></script>

@@ -1,11 +1,11 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const KOK=path.join(__dirname,'../app/src/main/assets/js');
-exports.saf=(ek='',depo=new Map(),Tarih=Date)=>{const c=vm.createContext({console,Date:Tarih,window:{},localStorage:{getItem:k=>depo.get(k)??null,setItem:(k,v)=>depo.set(k,v)}});for(const f of['desenler','motor','profil'])vm.runInContext(fs.readFileSync(path.join(KOK,f+'.js'),'utf8'),c,{filename:f});return s=>vm.runInContext(s,c)};
+exports.saf=(ek='',depo=new Map(),Tarih=Date)=>{const c=vm.createContext({console,Date:Tarih,window:{},localStorage:{getItem:k=>depo.get(k)??null,setItem:(k,v)=>depo.set(k,v)}});for(const f of['desenler','zorluk','motor','profil'])vm.runInContext(fs.readFileSync(path.join(KOK,f+'.js'),'utf8'),c,{filename:f});return s=>vm.runInContext(s,c)};
 /* Sahte ekranla tüm oyunu yükler; Android köprüsü de taklit edilir. */
 exports.oyun=(depo=new Map(),android)=>{const noop=()=>{},gr=()=>({addColorStop:noop}),cx=new Proxy({createLinearGradient:gr,createRadialGradient:gr},{get:(t,p)=>t[p]??noop,set:(t,p,v)=>(t[p]=v,true)});const el=new Map(),bekleyen=[];
  const mk=()=>({hidden:false,innerHTML:'',textContent:'',className:'',style:{},dataset:{},children:[],disabled:false,classList:{add:noop,remove:noop,toggle:noop},parentElement:{setAttribute:noop},querySelector:()=>mk(),querySelectorAll:()=>[],setAttribute:noop,insertAdjacentHTML:noop,appendChild:noop,remove:noop,scrollIntoView:noop,getBoundingClientRect:()=>({left:0,top:0,width:0,height:0,bottom:0}),getContext:()=>cx,toDataURL:()=>'data:',width:0,height:0});
  const document={hidden:false,body:mk(),getElementById:id=>{if(!el.has(id))el.set(id,mk());return el.get(id)},createElement:mk,querySelector:()=>null,addEventListener:noop},window={addEventListener:noop};document.getElementById('modal').hidden=true;
  if(android)window.Android={oku:k=>depo.get(k)??null,yaz:(k,v)=>depo.set(k,v),...android};
  const c=vm.createContext({document,window,console,localStorage:{getItem:k=>depo.get(k)??null,setItem:(k,v)=>depo.set(k,v)},location:{search:'?test=1'},navigator:{},requestAnimationFrame:noop,performance:{now:()=>0},setTimeout:(f,t)=>{bekleyen.push([f,t]);return 0},clearTimeout:noop});
- for(const f of['desenler','motor','profil','platform','cizim','arayuz','oyun'])vm.runInContext(fs.readFileSync(path.join(KOK,f+'.js'),'utf8'),c,{filename:f});
+ for(const f of['desenler','zorluk','motor','profil','platform','cizim','arayuz','oyun'])vm.runInContext(fs.readFileSync(path.join(KOK,f+'.js'),'utf8'),c,{filename:f});
  const kos=s=>vm.runInContext(s,c);kos.el=id=>document.getElementById(id);kos.olay=(a,v)=>window.onAndroid(a,JSON.stringify(v));kos.bekleyen=bekleyen;kos.geriTusu=()=>window.onAndroidBack();return kos};

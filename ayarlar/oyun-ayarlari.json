@@ -10,5 +10,6 @@
   },
   "altin": { "bolum": 20, "yildiz": 5, "altinMakara": 15, "reklam": 40, "vipCarpan": 2 },
   "fiyat": { "geriAl": 60, "ipucu": 50, "yuva": 120 },
+  "hiz": { "adimMs": 52, "reklamSn": 60 },
   "yas": { "cocukUst": 12, "gencUst": 17 }
 }

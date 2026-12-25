@@ -43,4 +43,4 @@ Kendi reklamlarına dokunma. Denemek için debug sürümünü kullan, o her zama
 - Hedef kitlende çocuklar varsa, yükleyeceğin gün AdMob sürümünün (25.4.0) Google Play Aileler onaylı SDK listesinde olduğunu kontrol et.
 
 ## 5. Yönetim ayarları
-`ayarlar/oyun-ayarlari.json` dosyası reklam sıklığını, ödülleri ve altın fiyatlarını belirler. `main` dalında değiştirdiğinde oyun yeni değerleri bir sonraki açılışta alır, güncelleme yayınlamak gerekmez. Güvenli sınırlar oyundadır: ilk 5 bölümde reklam açılamaz, iki geçiş reklamının arası 60 saniyenin altına inemez.
+`ayarlar/oyun-ayarlari.json` dosyası reklam sıklığını, ödülleri, altın fiyatlarını ve ip hızını belirler (`hiz.adimMs`: büyüdükçe yavaşlar). `main` dalında değiştirdiğinde oyun yeni değerleri bir sonraki açılışta alır, güncelleme yayınlamak gerekmez. Güvenli sınırlar oyundadır: ilk 5 bölümde reklam açılamaz, iki geçiş reklamının arası 60 saniyenin altına inemez.

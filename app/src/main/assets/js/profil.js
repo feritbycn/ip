@@ -5,8 +5,9 @@ const AYAR={
  reklam:{acik:true,baslangicBolum:6,gecisHerBolum:3,gecisMinSaniye:180,geriAlBolumBasi:1,ipucuBolumBasi:2,altinGunluk:3},
  altin:{bolum:20,yildiz:5,altinMakara:15,reklam:40,vipCarpan:2},
  fiyat:{geriAl:60,ipucu:50,yuva:120},
+ hiz:{adimMs:52,ucretsizSn:120,reklamSn:60},
  yas:{cocukUst:12,gencUst:17}};
-const SINIR={'reklam.baslangicBolum':[6,999],'reklam.gecisHerBolum':[1,99],'reklam.gecisMinSaniye':[60,86400],'reklam.geriAlBolumBasi':[0,5],'reklam.ipucuBolumBasi':[0,10],'reklam.altinGunluk':[0,20],'altin.bolum':[0,500],'altin.yildiz':[0,100],'altin.altinMakara':[0,200],'altin.reklam':[0,500],'altin.vipCarpan':[1,5],'fiyat.geriAl':[1,5000],'fiyat.ipucu':[1,5000],'fiyat.yuva':[1,5000],'yas.cocukUst':[12,17],'yas.gencUst':[13,20]};
+const SINIR={'reklam.baslangicBolum':[6,999],'reklam.gecisHerBolum':[1,99],'reklam.gecisMinSaniye':[60,86400],'reklam.geriAlBolumBasi':[0,5],'reklam.ipucuBolumBasi':[0,10],'reklam.altinGunluk':[0,20],'altin.bolum':[0,500],'altin.yildiz':[0,100],'altin.altinMakara':[0,200],'altin.reklam':[0,500],'altin.vipCarpan':[1,5],'fiyat.geriAl':[1,5000],'fiyat.ipucu':[1,5000],'fiyat.yuva':[1,5000],'hiz.adimMs':[26,120],'hiz.reklamSn':[15,600],'yas.cocukUst':[12,17],'yas.gencUst':[13,20]};
 function ayarUygula(j){if(!j||typeof j!=='object')return;if(j.reklam&&typeof j.reklam.acik==='boolean')AYAR.reklam.acik=j.reklam.acik;
  for(const[k,[a,b]]of Object.entries(SINIR)){const[g,h]=k.split('.'),v=j[g]&&j[g][h];if(Number.isFinite(v))AYAR[g][h]=Math.max(a,Math.min(b,Math.round(v)))}}
 
@@ -40,7 +41,7 @@ const GORUNUM={
 /* ================= Oyuncu profili ================= */
 const YENI=()=>({v:3,level:1,puan:0,altin:100,geri:3,ipucu:3,yas:null,hak:[],islenen:[],alinan:[],secili:{makara:'klasik',tema:'atolye',cerceve:'cam'},
  album:{},tanitim:[],istat:{bolum:0,ilmek:0,birlesme:0,ucyildiz:0},basari:[],
- giris:{gun:'',seri:0,alindi:''},gunluk:{gun:'',bolum:0,ilmek:0,birlesme:0,al:[],reklam:0},hafta:{no:'',bolum:0,ilmek:0,gun:0,sonGun:'',al:[]},sonGecis:0,ayar:{ses:true,titresim:true,sade:false}});
+ giris:{gun:'',seri:0,alindi:''},gunluk:{gun:'',bolum:0,ilmek:0,birlesme:0,al:[],reklam:0},hafta:{no:'',bolum:0,ilmek:0,gun:0,sonGun:'',al:[]},sonGecis:0,hiz:{kalan:AYAR.hiz.ucretsizSn,acik:false},ayar:{ses:true,titresim:true,sade:false}});
 let P=YENI();
 const gunNo=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function haftaNo(d=new Date()){const t=new Date(d.getFullYear(),d.getMonth(),d.getDate());t.setDate(t.getDate()-(t.getDay()+6)%7);return gunNo(t)}
@@ -81,7 +82,7 @@ function gecisGerekli(biten,simdi=Date.now()){const r=AYAR.reklam;return reklamB
 const DEPO={al:k=>{try{return window.Android?window.Android.oku(k):localStorage.getItem(k)}catch(e){return null}},yaz:(k,v)=>{try{window.Android?window.Android.yaz(k,v):localStorage.setItem(k,v)}catch(e){}}};
 function kaydet(){DEPO.yaz('profil',JSON.stringify(P))}
 function profilYukle(){let s=null;try{s=JSON.parse(DEPO.al('profil')||'null')}catch(e){}
- if(s&&s.v===3){const y=YENI();P={...y,...s};for(const k of['secili','istat','giris','gunluk','hafta','ayar'])P[k]={...y[k],...s[k]}}
+ if(s&&s.v===3){const y=YENI();P={...y,...s};for(const k of['secili','istat','giris','gunluk','hafta','hiz','ayar'])P[k]={...y[k],...s[k]}}
  else{P=YENI();// 2.0 ve 1.0 sürümünden bölüm, puan ve ayarlar taşınır
   try{const e=JSON.parse(localStorage.getItem('iplik-atolyesi-v2')||localStorage.getItem('iplik-atolyesi-v1')||'{}');P.level=Math.max(1,Math.floor(Number(e.level))||1);P.puan=Math.max(0,Number(e.levelStartScore??e.score)||0);const o=JSON.parse(localStorage.getItem('iplik-ayar')||'{}');if(typeof o.sound==='boolean')P.ayar.ses=o.sound;if(typeof o.vibe==='boolean')P.ayar.titresim=o.vibe;if(typeof o.calm==='boolean')P.ayar.sade=o.calm}catch(e){}kaydet()}
  gunYenile()}

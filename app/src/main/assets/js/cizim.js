@@ -47,7 +47,7 @@ function kucukResim(M,st){const c=document.createElement('canvas');c.width=M.W*s
 const albumOnbellek=new Map();
 function albumResmi(i,cesit){const k=i+'_'+cesit;if(!albumOnbellek.has(k)){const g=desenIzgara(i,cesit,56,51,{fon:i+cesit*3,tur:cesit===2?'isin':'zemin',renk:10});albumOnbellek.set(k,kucukResim({W:56,H:51,cells:g.hucre,palette:g.palet,kahraman:g.kahraman},6))}return albumOnbellek.get(k)}
 const easeBack=a=>1+2.4*(a-1)**3+1.4*(a-1)**2,easeOut=a=>1-(1-a)**3,clamp=(a,b=0,c=1)=>Math.max(b,Math.min(c,a));
-function drawLoom(t,dt){const W=L.W;ctx.fillStyle='#2b3249';ctx.fillRect(0,0,CW,CH);const intro=t-introT,k=1-Math.exp(-dt/55),kay=x=>{if(intro>=1200)return 0;const a=clamp((intro-x*560/W)/560);return a?-(1-easeBack(a))*(CH+40):null};
+function drawLoom(t,dt){const W=L.W;ctx.fillStyle='#2b3249';ctx.fillRect(0,0,CW,CH);const intro=t-introT,k=1-Math.exp(-dt/85),kay=x=>{if(intro>=1200)return 0;const a=clamp((intro-x*560/W)/560);return a?-(1-easeBack(a))*(CH+40):null};
  for(let x=0;x<W;x++){off[x]+=(L.H-1-S.heights[x]-off[x])*k;const top=off[x]*SH;if(top>=CH-1)continue;const dy=kay(x);if(dy===null)continue;if(top>2){ctx.fillStyle='#0d122455';ctx.fillRect(x*ST-3,top+dy+6,ST+9,CH-top)}}
  for(let x=0;x<W;x++){const top=off[x]*SH;if(top>=CH-1)continue;const dy=kay(x);if(dy===null)continue;ctx.drawImage(fab,x*ST,0,ST,CH-top,x*ST,top+dy,ST,CH-top)}
  // dolaşık iplik düğümleri

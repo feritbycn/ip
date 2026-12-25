@@ -14,4 +14,7 @@ for(let i=1;i<r.top.length;i++){assert.ok(r.top[i]>r.top[i-1]);assert.ok(ort(r.r
 assert.ok(ort(r.renk.at(-1))>ort(r.renk[0])+1);assert.ok(ort(r.mak.at(-1))>ort(r.mak[0])*1.5);
 // Ardışık desenler farklı, ilk 50 bölümde tekrar yok, her 10. bölüm nadir; üretim tekrarlanabilir.
 q(`(()=>{const g=[];for(let n=1;n<=DESENLER.length;n++)g.push(bolumDeseni(n).desen);if(new Set(g).size!==g.length)throw Error('tekrar');for(let n=2;n<400;n++){if(bolumDeseni(n).desen===bolumDeseni(n-1).desen)throw Error('ardışık aynı '+n);if(bolumDeseni(n).nadir!==(n%10===0))throw Error('nadir')}const a=JSON.stringify(bolumYap(77).rack),b=JSON.stringify(bolumYap(77).rack);if(a!==b)throw Error('kararsız')})()`);
+// Zorluk eğrisi: taklit oyuncunun geçme oranı basamak basamak düşer.
+const z=JSON.parse(q(`(()=>{const G=[[1,5],[6,15],[16,30],[31,50],[51,100],[101,200]];return JSON.stringify(G.map(([a,b])=>{let s=0,k=0;for(let n=a;n<=b;n+=b-a>40?3:1){s+=gecmeOrani(bolumYap(n),14,500);k++}return s/k}))})()`));assert.ok(z[0]>.88,'ilk 5 bölüm kolay '+z);for(let i=1;i<z.length;i++)assert.ok(z[i]<z[i-1]+.02,'zorluk artmıyor '+z);
+console.log('Geçme oranı:',z.map(x=>'%'+Math.round(x*100)).join(' → '));
 console.log('PASS motor: '+N+' bölüm çözüldü. Ortalama renk',r.renk.map(a=>ort(a).toFixed(1)).join(' → '),'| makara',r.mak.map(a=>ort(a).toFixed(0)).join(' → '));

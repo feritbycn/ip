@@ -27,7 +27,8 @@ Kendi reklamlarına dokunma. Denemek için debug sürümünü kullan, o her zama
 | `ipucu_10`, `ipucu_30` | İpucu | tekrar alınabilir |
 | `makara_paketi`, `tema_paketi` | Görünümler | kalıcı |
 
-4. Lisans test kullanıcısı ekle ve şunları dene: satın alma, iptal, bekleyen ödeme, uygulamayı silip geri yükleme, iade.
+4. Mağaza sayfası simgesi hazır: `magaza/simge-512.png`.
+5. Lisans test kullanıcısı ekle ve şunları dene: satın alma, iptal, bekleyen ödeme, uygulamayı silip geri yükleme, iade.
 
 **Güvenlik:** Play imzası telefonda doğrulanır ve her işlem bir kez ödül verir. Bu, sunucusuz bir oyun için olağan korumadır ama kırılmış telefonlara karşı kesin değildir. En yüksek güvenlik için satın alma jetonunu kendi sunucundan Play Developer API ile doğrulatmak gerekir.
 

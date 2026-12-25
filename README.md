@@ -1,4 +1,4 @@
-# İplik Atölyesi 3.0
+# İplik Atölyesi 3.1
 
 Dikey ekranlı ip sökme bulmacası (Android). İnternetsiz oynanır; reklam ve mağaza internet ister.
 

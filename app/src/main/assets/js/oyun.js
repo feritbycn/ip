@@ -94,5 +94,9 @@ window.onAndroidBack=()=>{if(!$('modal').hidden){if(!P.yas||(R&&R.bitti&&oyunda)
 document.addEventListener('visibilitychange',()=>{sfx.pause(document.hidden);if(document.hidden){if(oyunda)bolumKaydet()}else{Platform.dondu();gunYenile();if(sayfa==='ev')sayfaYenile()}});window.addEventListener('pagehide',()=>{if(oyunda)bolumKaydet()});window.addEventListener('resize',()=>{if(L)fx.measure()});document.fonts?.ready.then(()=>{if(L)fx.measure()});
 profilYukle();temaUygula();requestAnimationFrame(loop);Platform.magazaBaslat();
 if(P.level>=AYAR.reklam.baslangicBolum-1&&P.yas)Platform.reklamBaslat();
+/* Açılış ekranı: yazı tipi, ana ekran ve görseller hazır olunca kapanır; görünmesi için en az 1,6 sn kalır. */
+(()=>{const g=$('giris'),b=$('girisBar'),t0=now();let hazir=false,bitti=false;const kapat=()=>{if(bitti)return;bitti=true;g.classList.add('bitti');setTimeout(()=>g.remove(),500)};
+ Promise.all([document.fonts?document.fonts.ready:0,new Promise(r=>window.addEventListener('load',r))]).then(()=>hazir=true);
+ const adim=()=>{if(bitti)return;const a=Math.min(1,(now()-t0)/1600),k=hazir?a*a*(3-2*a):Math.min(.9,a);b.style.transform='translateX('+(k*100-100)+'%)';if(k>=1)setTimeout(kapat,160);else requestAnimationFrame(adim)};requestAnimationFrame(adim);setTimeout(kapat,6000)})();
 sayfaAc('ev');if(!P.yas)yasSor(()=>{if(P.level>=AYAR.reklam.baslangicBolum-1)Platform.reklamBaslat();if(P.level===1)oyunuAc();else evGit()});else if(girisDurumu().hazir&&P.level>1)girisPenceresi();
 if(/[?&]test=1/.test(location.search)&&!window.Android)window.TEST={init,select,geriAl,step,checkStatus,yuvaAc,kurtarma,bolumeBasla,sonrakiBolum,get L(){return L},get S(){return S},get R(){return R},get P(){return P},yuvaSay};

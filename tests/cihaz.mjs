@@ -9,7 +9,7 @@ const kadar=async(s,sn,ad)=>{for(let i=0;i<sn;i++){if(await js(s))return true;aw
 const ustte=()=>adb('shell dumpsys activity activities').toString().match(/(?:topResumedActivity|mResumedActivity).*?\s(\S+\/\S+)/)?.[1]||'';
 const ac=async()=>{adb('shell am start -W -n '+PK+'/.MainActivity');await bekle(5000);await baglan();await kadar("typeof P==='object'&&!!P",20,'yükleme')};
 try{
- adb('install -r app-debug.apk');adb('shell settings put secure immersive_mode_confirmations confirmed');await ac();cek('1-ilk-acilis');
+ adb('install -r app-debug.apk');adb('shell settings put secure immersive_mode_confirmations confirmed');await ac();await kadar("!document.getElementById('giris')",10,'açılış ekranı kapanmadı');assert.equal(await js("!document.getElementById('giris')"),true);cek('1-ilk-acilis');
  assert.equal(await js('!!window.Android'),true);assert.match(await js("document.getElementById('modalContent').textContent"),/doğum/);
  await js("(()=>{const y=document.getElementById('yil');y.value='1990';y.onchange();document.getElementById('yasTamam').onclick()})()");await bekle(1000);assert.equal(await js('P.yas'),'yetiskin');assert.equal(await js('L.n'),1);await js("document.getElementById('start').onclick()");await bekle(1800);await js('select(L.sira[0])');await bekle(1500);cek('2-bolum-1');assert.ok(await js('R.left<L.TOTAL'));
  // Kayıt: süreç öldürülüp açılır

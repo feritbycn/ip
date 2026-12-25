@@ -26,7 +26,7 @@ public class MainActivity extends Activity {
         game = new WebView(this);
         game.setOverScrollMode(View.OVER_SCROLL_NEVER);
         game.setVerticalScrollBarEnabled(false);
-        game.setBackgroundColor(0xff4a5470);
+        game.setBackgroundColor(0xff02353c);
         game.getSettings().setJavaScriptEnabled(true);
         game.getSettings().setDomStorageEnabled(true);
         game.getSettings().setAllowFileAccess(false);

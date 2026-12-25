@@ -82,13 +82,17 @@ function uret(L,rng,parca,yuva,guclu){const toplam=L.palette.map(()=>0);for(cons
 /* Bölüme göre desen seçimi: bütün desenler bitmeden aynı desen gelmez; her onuncu bölüm nadirdir. */
 function karistir(a,rng){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const turSira=new Map();
-function turSirasi(t){if(turSira.has(t))return turSira.get(t);const rng=rasgele(9001+t*77),kolay=[],zor=[];DESENLER.forEach((d,i)=>(d[3]?kolay:zor).push(i));
- let s;if(t===0){const k=karistir(kolay,rng);s=k.slice(0,5).concat(karistir(k.slice(5).concat(zor),rng))}else s=karistir(DESENLER.map((_,i)=>i),rng);
+function turSirasi(t){if(turSira.has(t))return turSira.get(t);const rng=rasgele(9001+t*77),kolay=[],zor=[];DESENLER.slice(0,ESKI_SAYI).forEach((d,i)=>(d[3]?kolay:zor).push(i));
+ let s;if(t===0){const k=karistir(kolay,rng);s=k.slice(0,5).concat(karistir(k.slice(5).concat(zor),rng))}else s=karistir(DESENLER.slice(0,ESKI_SAYI).map((_,i)=>i),rng);
  for(let i=1;i<s.length;i++)if(DESENLER[s[i]][2]===DESENLER[s[i-1]][2])for(let j=i+1;j<s.length;j++)if(DESENLER[s[j]][2]!==DESENLER[s[i-1]][2]){[s[i],s[j]]=[s[j],s[i]];break}
+ /* Yeni kadro her turda dokuz bölümün yerini alır; ilk turda 6-30 arasına serpilir. */
+ const yeni=karistir(YENI_KADRO.map((_,i)=>ESKI_SAYI+i),rng),yer=t===0?[5,7,10,12,15,18,21,24,27]:yeni.map((_,i)=>2+i*5+t%4),kat=i=>i==null?'':DESENLER[i][2];
+ for(const y of yer){let k=yeni.findIndex(i=>kat(i)!==kat(s[y-1])&&kat(i)!==kat(s[y+1]));if(k<0)k=0;s[y]=yeni.splice(k,1)[0]}
  turSira.set(t,s);return s}
-function bolumDeseni(n){const N=DESENLER.length,t=Math.floor((n-1)/N),i=turSirasi(t)[(n-1)%N],nadir=n%10===0;return{desen:i,cesit:nadir?2:t%2,nadir,b:basamakNo(n)}}
-function kaplama(n){const d=bolumDeseni(n),rng=rasgele(n*131+7),tur=d.b===0?'sade':d.b===1?['zemin','sade','gece'][Math.floor(rng()*3)]:FON_TUR[1+Math.floor(rng()*7)];
- return{...d,fon:Math.floor(rng()*FONLAR.length),tur,...olcu(n)}}
+function bolumDeseni(n){const N=ESKI_SAYI,t=Math.floor((n-1)/N),i=turSirasi(t)[(n-1)%N],nadir=n%10===0;return{desen:i,cesit:nadir?2:t%2,nadir,b:basamakNo(n)}}
+/* Düzen numarası 120 ve üstündeyse o bölümde iki renk az kullanılır (ayrıntılı desenleri yumuşatır). */
+function kaplama(n,tohum=ZORLUK[n-1]||0){const d=bolumDeseni(n),rng=rasgele(n*131+7),tur=d.b===0?'sade':d.b===1?['zemin','sade','gece'][Math.floor(rng()*3)]:FON_TUR[1+Math.floor(rng()*7)];
+ return{...d,fon:Math.floor(rng()*FONLAR.length),tur,...olcu(n),renk:Math.max(5,olcu(n).renk-(tohum>=120?2:0))}}
 
 /* Taklit oyuncu: çoğunlukla en mantıklı görünen makarayı, bazen rastgele birini seçer. */
 function oyuncu(L,rng){const yuva=UCRETSIZ_YUVA,S=yeniDurum(L),rack=L.rack.map(x=>({...x,next:x.next?{...x.next}:null}));let id=1e6,left=L.TOTAL;
@@ -98,7 +102,7 @@ function oyuncu(L,rng){const yuva=UCRETSIZ_YUVA,S=yeniDurum(L),rack=L.rack.map(x
 function gecmeOrani(L,adet,bas=0){let k=0;for(let i=bas;i<bas+adet;i++)if(oyuncu(L,rasgele(L.n*1009+i)))k++;return k/adet}
 /* Bölüm düzeni: ilk bölümlerin düzen numaraları zorluk.js içinde hazırdır, sonrakiler anında en uygun üç adaydan seçilir. */
 function bolumYap(n){if(n<=ZORLUK.length)return bolumKur(n,ZORLUK[n-1]);let en=null,ev=9;for(let t=0;t<3;t++){const L=bolumKur(n,t),f=Math.abs(gecmeOrani(L,8)-hedefOran(n));if(f<ev){ev=f;en=L}}return en}
-function bolumKur(n,tohum){const k=kaplama(n),B={...BASAMAK[k.b]},rng=rasgele(n*7919+13+tohum*104729);B.yuva=Math.min(B.yuva,[4,3,2][tohum%3]);B.parca=Math.round(B.parca*[1,.85,1.2,1.4][Math.floor(tohum/3)%4]*Math.min(1,k.W/56));const g=desenIzgara(k.desen,k.cesit,k.W,k.H,k),D=DESENLER[k.desen];
+function bolumKur(n,tohum){const k=kaplama(n,tohum),B={...BASAMAK[k.b]},rng=rasgele(n*7919+13+tohum*104729);B.yuva=Math.min(B.yuva,[4,3,2][tohum%3]);B.parca=Math.round(B.parca*[1,.85,1.2,1.4][Math.floor(tohum/3)%4]*Math.min(1,k.W/56));const g=desenIzgara(k.desen,k.cesit,k.W,k.H,k),D=DESENLER[k.desen];
  const L={n,W:k.W,H:k.H,TOTAL:k.W*k.H,cells:g.hucre,kahraman:g.kahraman,palette:g.palet,dugum:Array.from({length:k.W},()=>null),dugumler:[],desen:k.desen,cesit:k.cesit,nadir:k.nadir,kimlik:D[0],ad:D[1],kategori:D[2],basamak:k.b};
  if(n>=MEK.dugum){const adet=1+Math.min(5,Math.floor((n-MEK.dugum)/12));for(let t=0,e=0;e<adet&&t<60;t++){const w=6+Math.floor(rng()*5),a=2+Math.floor(rng()*(L.W-w-4)),y=Math.floor(L.H*(.25+rng()*.6));if(L.dugumler.some(d=>a<=d.b+2&&a+w>=d.a-2&&Math.abs(d.y-y)<8))continue;const d={a,b:a+w,y};L.dugumler.push(d);for(let x=a;x<=d.b;x++)(L.dugum[x]=L.dugum[x]||[]).push(d);e++}}
  let sira=uret(L,rng,B.parca,B.yuva,n>=MEK.birlesme);

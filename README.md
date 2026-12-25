@@ -1,4 +1,4 @@
-# İplik Atölyesi 3.2
+# İplik Atölyesi 3.3
 
 Dikey ekranlı ip sökme bulmacası (Android). İnternetsiz oynanır; reklam ve mağaza internet ister.
 
@@ -14,7 +14,7 @@ Dikey ekranlı ip sökme bulmacası (Android). İnternetsiz oynanır; reklam ve 
 3. Aynı renkten üç makara birleşir ve ipi daha hızlı toplar.
 4. Dört yuvayı tıkamadan tüm örgüyü sök.
 
-14 kategoride 50 özgün desen, üçer renk çeşidiyle. Zorluk bölüm bölüm artar (bkz. `zorluk.js` ve `araclar/zorluk-uret.cjs`); altın, gizli, buzlu, çok renkli, zincirli ve kilitli makaralar ile dolaşık iplikler 8. bölümden başlayarak sırayla açılır.
+14 kategoride 59 özgün desen, üçer renk çeşidiyle. Zorluk bölüm bölüm artar (bkz. `zorluk.js` ve `araclar/zorluk-uret.cjs`); altın, gizli, buzlu, çok renkli, zincirli ve kilitli makaralar ile dolaşık iplikler 8. bölümden başlayarak sırayla açılır.
 
 ## Proje düzeni
 | Yer | İçerik |

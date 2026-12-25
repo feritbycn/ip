@@ -17,7 +17,7 @@ android {
         minSdk 23
         targetSdk 36
         versionCode((System.getenv('BUILD_NUMBER') ?: '1').toInteger() + 1)
-        versionName '3.2'
+        versionName '3.3'
         buildConfigField 'String', 'LISANS', metin(ayar['play.lisans'])
         buildConfigField 'String', 'AYAR_ADRES', metin(ayar['ayar.adres'])
     }

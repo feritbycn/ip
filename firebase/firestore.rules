@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email == 'ADMIN_EPOSTA'
+        && request.auth.token.email_verified == true;
+    }
+    function num(m, k, hi) {
+      return !(k in m) || (m[k] is int && m[k] >= 0 && m[k] <= hi);
+    }
+    function validPowers(p) {
+      return p is map && p.keys().hasOnly(['geri', 'ipucu'])
+        && num(p, 'geri', 1000000) && num(p, 'ipucu', 1000000);
+    }
+    function validPlayer() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['name', 'level', 'coins', 'stars', 'powerups', 'ads', 'adBy', 'log', 'online', 'ver', 'lastSeen', 'created'])
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 20
+        && d.level is int && d.level >= 1 && d.level <= 100000
+        && d.coins is int && d.coins >= 0 && d.coins <= 1000000000
+        && num(d, 'stars', 1000000) && num(d, 'ads', 1000000)
+        && (!('adBy' in d) || (d.adBy is map && d.adBy.size() <= 40))
+        && (!('log' in d) || (d.log is list && d.log.size() <= 30))
+        && (!('powerups' in d) || validPowers(d.powerups))
+        && d.get('online', true) is bool && d.ver is string && d.ver.size() <= 12
+        && d.lastSeen == request.time;
+    }
+    function own(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    // Yöneticinin oyuncuya verdiği özel takma ad: oyuncu göremez.
+    match /labels/{uid} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() && request.resource.data.keys().hasOnly(['text'])
+        && request.resource.data.text is string && request.resource.data.text.size() <= 30;
+    }
+    match /players/{uid} {
+      allow read: if isAdmin();
+      allow delete: if isAdmin() || own(uid);
+      allow create: if own(uid) && validPlayer()
+        && request.resource.data.created == request.time;
+      allow update: if own(uid) && validPlayer()
+        && request.resource.data.created == resource.data.created;
+      match /grants/{id} {
+        allow read, delete: if isAdmin() || own(uid);
+        allow create: if isAdmin();
+      }
+    }
+  }
+}

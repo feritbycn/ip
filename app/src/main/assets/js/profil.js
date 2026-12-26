@@ -40,8 +40,8 @@ const GORUNUM={
 
 /* ================= Oyuncu profili ================= */
 const YENI=()=>({v:3,level:1,puan:0,altin:100,geri:3,ipucu:3,yas:null,hak:[],islenen:[],alinan:[],secili:{makara:'klasik',tema:'atolye',cerceve:'cam'},
- album:{},tanitim:[],istat:{bolum:0,ilmek:0,birlesme:0,ucyildiz:0},basari:[],
- giris:{gun:'',seri:0,alindi:''},gunluk:{gun:'',bolum:0,ilmek:0,birlesme:0,al:[],reklam:0},hafta:{no:'',bolum:0,ilmek:0,gun:0,sonGun:'',al:[]},sonGecis:0,hiz:{kalan:AYAR.hiz.ucretsizSn,acik:false},ayar:{ses:true,titresim:true,sade:false}});
+ album:{},tanitim:[],izleme:{n:0,by:{}},log:[],hediye:[],istat:{yildiz:0,bolum:0,ilmek:0,birlesme:0,ucyildiz:0},basari:[],
+ giris:{gun:'',seri:0,alindi:''},gunluk:{gun:'',bolum:0,ilmek:0,birlesme:0,al:[],reklam:0},hafta:{no:'',bolum:0,ilmek:0,gun:0,sonGun:'',al:[]},sonGecis:0,hiz:{kalan:AYAR.hiz.ucretsizSn,acik:false},ayar:{ses:true,titresim:true,sade:false,istatistik:true}});
 let P=YENI();
 const gunNo=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function haftaNo(d=new Date()){const t=new Date(d.getFullYear(),d.getMonth(),d.getDate());t.setDate(t.getDate()-(t.getDay()+6)%7);return gunNo(t)}
@@ -64,7 +64,7 @@ function hepsiniAl(){const L=bekleyenOdul();if(!L.length)return null;const t=odu
 const alinabilir=()=>bekleyenOdul().length;
 /* Bölüm bitişi: istatistik, albüm, altın ve sonraki bölüm tek kayıtta yazılır. */
 function bolumBitir(L,{puan,yildiz,birlesme,altinMakara}){gunYenile();const kazanc=(AYAR.altin.bolum+yildiz*AYAR.altin.yildiz+altinMakara*AYAR.altin.altinMakara)*(varMi('vip')?AYAR.altin.vipCarpan:1);
- P.altin+=kazanc;P.puan=puan;P.istat.bolum++;P.istat.ilmek+=L.TOTAL;P.istat.birlesme+=birlesme;if(yildiz===3)P.istat.ucyildiz++;
+ P.altin+=kazanc;P.puan=puan;P.istat.bolum++;P.istat.yildiz+=yildiz;P.istat.ilmek+=L.TOTAL;P.istat.birlesme+=birlesme;if(yildiz===3)P.istat.ucyildiz++;
  for(const k of[P.gunluk,P.hafta]){k.bolum++;k.ilmek+=L.TOTAL}P.gunluk.birlesme+=birlesme;
  const a=P.album[L.kimlik]||(P.album[L.kimlik]={c:[],n:0});if(!a.c.includes(L.cesit))a.c.push(L.cesit);if(L.nadir)a.n=1;P.level=L.n+1;kaydet();return kazanc}
 function harca(n){if(P.altin<n)return false;P.altin-=n;return true}
@@ -86,7 +86,7 @@ function gecisGerekli(biten,simdi=Date.now()){const r=AYAR.reklam;return reklamB
 const DEPO={al:k=>{try{return window.Android?window.Android.oku(k):localStorage.getItem(k)}catch(e){return null}},yaz:(k,v)=>{try{window.Android?window.Android.yaz(k,v):localStorage.setItem(k,v)}catch(e){}}};
 function kaydet(){DEPO.yaz('profil',JSON.stringify(P))}
 function profilYukle(){let s=null;try{s=JSON.parse(DEPO.al('profil')||'null')}catch(e){}
- if(s&&s.v===3){const y=YENI();P={...y,...s};for(const k of['secili','istat','giris','gunluk','hafta','hiz','ayar'])P[k]={...y[k],...s[k]}}
+ if(s&&s.v===3){const y=YENI();P={...y,...s};for(const k of['secili','istat','giris','gunluk','hafta','hiz','izleme','ayar'])P[k]={...y[k],...s[k]}}
  else{P=YENI();// 2.0 ve 1.0 sürümünden bölüm, puan ve ayarlar taşınır
   try{const e=JSON.parse(localStorage.getItem('iplik-atolyesi-v2')||localStorage.getItem('iplik-atolyesi-v1')||'{}');P.level=Math.max(1,Math.floor(Number(e.level))||1);P.puan=Math.max(0,Number(e.levelStartScore??e.score)||0);const o=JSON.parse(localStorage.getItem('iplik-ayar')||'{}');if(typeof o.sound==='boolean')P.ayar.ses=o.sound;if(typeof o.vibe==='boolean')P.ayar.titresim=o.vibe;if(typeof o.calm==='boolean')P.ayar.sade=o.calm}catch(e){}kaydet()}
  gunYenile()}

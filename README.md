@@ -1,4 +1,4 @@
-# İplik Atölyesi 3.5
+# İplik Atölyesi 3.6
 
 Dikey ekranlı ip sökme bulmacası (Android). İnternetsiz oynanır; reklam ve mağaza internet ister.
 
@@ -28,6 +28,9 @@ Dikey ekranlı ip sökme bulmacası (Android). İnternetsiz oynanır; reklam ve 
 | `ayarlar/oyun-ayarlari.json` | Uzaktan yönetim ayarları |
 
 **Yayından önce [YAYIN-REHBERI.md](YAYIN-REHBERI.md) adımlarını tamamla.**
+
+## Yönetim paneli
+Oyuncu, reklam ve bölüm istatistikleri için bkz. [PANEL-KURULUMU.md](PANEL-KURULUMU.md).
 
 ## Geliştirme
 - Android Studio'da klasörü aç ve çalıştır. Komutla: `./gradlew assembleRelease bundleRelease` (JDK 17, SDK 36).

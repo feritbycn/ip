@@ -20,7 +20,7 @@ const esit=q=>q('R.rack.concat(S.tray).reduce((a,o)=>a+o.n+(o.next?o.next.n:0),0
  q('sonrakiBolum(6)');assert.ok(son('gecis'));q.olay('gecis',{id:Number(son('gecis').split(':')[1]),gosterildi:true});assert.ok(q('P.sonGecis')>0);assert.equal(q('oyunda'),false,'reklam sonrası ana ekran');assert.equal(q('gecisGerekli(9)'),false,'180 sn');}
 {// Yuvalar: reklamla ayrı ayrı açılır, yeni bölümde kilitlenir; kalıcı olan kalır
  const d=prof({level:7}),q=oyun(d,android());q('oyunuAc()');q('yuvaAc(4)');assert.equal(q('yuvaSay()'),5);q('yuvaAc(5)');assert.equal(q('yuvaSay()'),6);
- const q2=oyun(new Map(d),android());q2('oyunuAc()');assert.equal(q2('yuvaSay()'),6,'aynı bölümde kayıttan döner');coz(q);q('sonrakiBolum(7)');assert.equal(q('yuvaSay()'),4);
+ const q2=oyun(new Map(d),android());q2('oyunuAc()');assert.equal(q2('yuvaSay()'),4,'kapatıp açınca bölüm baştan');assert.equal(q2('L.n'),7);assert.equal(q2('R.left'),q2('L.TOTAL'));q('evGit();oyunuAc()');assert.equal(q('yuvaSay()'),6,'ana ekrandan dönünce sürer');coz(q);q('sonrakiBolum(7)');assert.equal(q('yuvaSay()'),4);
  q.olay('satinalma',{id:'ek_yuva_1',jeton:'Y1',onayli:false});assert.equal(son('bitir'),'bitir:Y1:false');assert.equal(q('yuvaSay()'),5);coz(q);q('sonrakiBolum(8)');assert.equal(q('yuvaSay()'),5);
  q.olay('satinalma',{id:'altin_kucuk',jeton:'A1',onayli:false});const a=q('P.altin');q.olay('satinalma',{id:'altin_kucuk',jeton:'A1',onayli:false});assert.equal(q('P.altin'),a);assert.equal(son('bitir'),'bitir:A1:true');}
 {// Kurtarma: tıkanma, reklamla geri alma bölümde bir kez, tam geri dönüş
@@ -31,8 +31,8 @@ const esit=q=>q('R.rack.concat(S.tray).reduce((a,o)=>a+o.n+(o.next?o.next.n:0),0
   q.olay('reklamDurumu',{odul:true,gecis:true});assert.equal(q('geriSecenekleri()[0].kapali'),true,'ikinci reklam hakkı yok');
   const al=q('P.altin');q('select([0,1,2,3].map(i=>onDeki(R.rack,i)).find(o=>o&&Array.isArray(secim(S,R.rack,o,yuvaSay()))).id)');q("geriSecenekleri().find(x=>x.ikon==='altin').is()");assert.equal(q('P.altin'),al-60)}
  assert.ok(sinandi>=3,'tıkanma sınanamadı '+sinandi);}
-{// Özel mekanikli bölümler gerçek oyun akışıyla biter; kayıt ortadan devam eder
- for(const n of[8,12,16,22,28,34,40,52,77,101,140]){const d=prof({level:n}),q=oyun(d,android());q('oyunuAc()');for(let i=0;i<5;i++){q('select(L.sira.find(i=>R.rack.some(r=>r.id===i)))');oturt(q);assert.ok(esit(q))}q('bolumKaydet()');const q2=oyun(new Map(d),android());q2('oyunuAc()');assert.equal(q2('R.left'),q('R.left'));coz(q2);assert.equal(q2('P.level'),n+1)}}
+{// Özel mekanikli bölümler gerçek oyun akışıyla biter; kapatılıp açılan bölüm baştan başlar
+ for(const n of[8,12,16,22,28,34,40,52,77,101,140]){const d=prof({level:n}),q=oyun(d,android());q('oyunuAc()');for(let i=0;i<5;i++){q('select(L.sira.find(i=>R.rack.some(r=>r.id===i)))');oturt(q);assert.ok(esit(q))}const q2=oyun(new Map(d),android());q2('oyunuAc()');assert.equal(q2('R.left'),q2('L.TOTAL'),'baştan başlar');assert.equal(q2('S.tray.length'),0);coz(q2);assert.equal(q2('P.level'),n+1)}}
 {// 2x hız: 2 dk hediye, duraklatma, bitince reklam (tamamlanırsa 60 sn), ilk 5 bölümde reklam yok
  const q=oyun(prof({level:7}),android());q('oyunuAc()');assert.equal(q('P.hiz.kalan'),120);assert.equal(q('adimMs()'),52);q('hizSay(5000)');assert.equal(q('P.hiz.kalan'),120,'kapalıyken azalmaz');q('hizBas()');assert.equal(q('adimMs()'),26);q('hizSay(30000)');assert.equal(q('P.hiz.kalan'),90);q('hizBas()');assert.equal(q('adimMs()'),52);q('hizBas();hizSay(90000)');assert.equal(q('P.hiz.acik'),false);assert.equal(q('P.hiz.kalan'),0);
  q.olay('reklamDurumu',{odul:true,gecis:true});let ol;const dene=k=>{q("secenekler=(b,m,Q)=>{globalThis.Q=Q}");q('hizBas();Q[0].is()');q.olay('odul',{id:Number(son('odul').split(':')[1]),kazandi:k})};dene(false);assert.equal(q('P.hiz.kalan'),0);q.olay('reklamDurumu',{odul:true,gecis:true});dene(true);assert.equal(q('P.hiz.kalan'),60);assert.equal(q('P.hiz.acik'),true);

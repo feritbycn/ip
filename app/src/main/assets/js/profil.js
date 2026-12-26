@@ -57,7 +57,11 @@ const HAFTALIK=[{id:'h1',tur:'bolum',hedef:15,ad:'15 bölüm tamamla',odul:{alti
 const albumSay=()=>Object.keys(P.album).length;
 const BASARI=[{id:'b1',ad:'İlk örgü',hedef:1,al:()=>P.istat.bolum,odul:{altin:30}},{id:'b10',ad:'10 bölüm tamamla',hedef:10,al:()=>P.istat.bolum,odul:{altin:100}},{id:'b50',ad:'50 bölüm tamamla',hedef:50,al:()=>P.istat.bolum,odul:{altin:300,ipucu:3}},{id:'b100',ad:'100 bölüm tamamla',hedef:100,al:()=>P.istat.bolum,odul:{altin:700,geri:5}},{id:'i1',ad:'100.000 ilmek sök',hedef:1e5,al:()=>P.istat.ilmek,odul:{altin:250}},{id:'m1',ad:'25 makara birleştir',hedef:25,al:()=>P.istat.birlesme,odul:{altin:150}},{id:'y1',ad:'20 bölümü 3 yıldızla bitir',hedef:20,al:()=>P.istat.ucyildiz,odul:{altin:200}},{id:'a10',ad:'Albümde 10 desen',hedef:10,al:albumSay,odul:{altin:120}},{id:'a50',ad:'Albümü tamamla',hedef:DESENLER.length,al:albumSay,odul:{altin:1500}}];
 function gorevAl(tur,id){const L=tur==='gunluk'?GUNLUK:tur==='hafta'?HAFTALIK:BASARI,g=L.find(x=>x.id===id),liste=tur==='basari'?P.basari:P[tur].al;if(!g||liste.includes(id))return null;const v=tur==='basari'?g.al():P[tur][g.tur];if(v<g.hedef)return null;liste.push(id);ekle(g.odul);kaydet();return g.odul}
-const alinabilir=()=>GUNLUK.filter(g=>!P.gunluk.al.includes(g.id)&&P.gunluk[g.tur]>=g.hedef).length+HAFTALIK.filter(g=>!P.hafta.al.includes(g.id)&&P.hafta[g.tur]>=g.hedef).length+BASARI.filter(g=>!P.basari.includes(g.id)&&g.al()>=g.hedef).length;
+/* Alınabilir ödüller [tür, kimlik, ödül]; hepsiniAl hepsini tek kayıtta verir. */
+const bekleyenOdul=()=>[...GUNLUK.filter(g=>!P.gunluk.al.includes(g.id)&&P.gunluk[g.tur]>=g.hedef).map(g=>['gunluk',g]),...HAFTALIK.filter(g=>!P.hafta.al.includes(g.id)&&P.hafta[g.tur]>=g.hedef).map(g=>['hafta',g]),...BASARI.filter(g=>!P.basari.includes(g.id)&&g.al()>=g.hedef).map(g=>['basari',g])];
+const odulTopla=L=>L.reduce((t,[,g])=>{for(const k in g.odul)t[k]=(t[k]||0)+g.odul[k];return t},{});
+function hepsiniAl(){const L=bekleyenOdul();if(!L.length)return null;const t=odulTopla(L);for(const[tur,g]of L)(tur==='basari'?P.basari:P[tur].al).push(g.id);ekle(t);kaydet();return t}
+const alinabilir=()=>bekleyenOdul().length;
 /* Bölüm bitişi: istatistik, albüm, altın ve sonraki bölüm tek kayıtta yazılır. */
 function bolumBitir(L,{puan,yildiz,birlesme,altinMakara}){gunYenile();const kazanc=(AYAR.altin.bolum+yildiz*AYAR.altin.yildiz+altinMakara*AYAR.altin.altinMakara)*(varMi('vip')?AYAR.altin.vipCarpan:1);
  P.altin+=kazanc;P.puan=puan;P.istat.bolum++;P.istat.ilmek+=L.TOTAL;P.istat.birlesme+=birlesme;if(yildiz===3)P.istat.ucyildiz++;

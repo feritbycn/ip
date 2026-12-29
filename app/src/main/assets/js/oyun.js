@@ -6,17 +6,23 @@ const yuvaAcik=i=>i<UCRETSIZ_YUVA||varMi('yuva'+(i-3))||R.gecici[i-UCRETSIZ_YUVA
 const yuvaSay=()=>[0,1,2,3,4,5].filter(yuvaAcik).length;
 const serbest=()=>L.n<AYAR.reklam.baslangicBolum&&L.n<=5;// öğretici bölümlerde yardım sınırsız
 /* Yarım kalan bölüm saklanmaz: uygulama kapatılıp açılınca bölüm baştan başlar. */
-function init(n){L=bolumYap(n);S=yeniDurum(L);R={rack:copy(L.rack),left:L.TOTAL,kazan:0,birlesme:0,altinMakara:0,gecici:[false,false],undos:0,reklamGeri:0,reklamIpucu:0,ekYuva:0,undoStack:[],nextId:1000,tikali:false,bitti:false};hinted=-1;accum=0;
+function init(n){vurgu=null;L=bolumYap(n);S=yeniDurum(L);R={rack:copy(L.rack),left:L.TOTAL,kazan:0,birlesme:0,altinMakara:0,gecici:[false,false],undos:0,reklamGeri:0,reklamIpucu:0,ekYuva:0,undoStack:[],nextId:1000,tikali:false,bitti:false};hinted=-1;accum=0;
  fx.reset();rackEls.forEach(e=>e.remove());rackEls.clear();introT=now();bake();snapFabric();closeDialog();render()}
 const copy=v=>JSON.parse(JSON.stringify(v));
 function snap(){R.undoStack.push({heights:[...S.heights],tray:copy(S.tray),round:S.round,done:S.done,rack:copy(R.rack),left:R.left,kazan:R.kazan,birlesme:R.birlesme,altinMakara:R.altinMakara});if(R.undoStack.length>10)R.undoStack.shift()}
 /* Örgü, makara miktarları, puan ve yuva doluluğu önceki hamleye döner. Açılmış yuva açık kalır. */
-function geriAl(){if(!R.undoStack.length||R.bitti)return false;const s=R.undoStack.pop();S.heights=s.heights;S.tray=s.tray;S.round=s.round;S.done=s.done;for(const k of['rack','left','kazan','birlesme','altinMakara'])R[k]=s[k];R.undos++;R.tikali=false;hinted=-1;fx.reset();closeDialog();render();sfx.undo();toast('Son hamle geri alındı');return true}
+function geriAl(){if(!R.undoStack.length||R.bitti)return false;const s=R.undoStack.pop(),donen=s.rack.filter(o=>o.chainGroupId!=null&&!R.rack.some(p=>p.id===o.id)),nerede=donen.map(o=>fx.yer(o.id));S.heights=s.heights;S.tray=s.tray;S.round=s.round;S.done=s.done;for(const k of['rack','left','kazan','birlesme','altinMakara'])R[k]=s[k];R.undos++;R.tikali=false;hinted=-1;fx.reset();closeDialog();render();donen.forEach((o,i)=>zincirGeriGetir(o,nerede[i]));sfx.undo();toast('Son hamle geri alındı');return true}
 function select(id,zorla){if(R.bitti||R.tikali)return false;const o=R.rack.find(x=>x.id===id);if(!o)return false;let al=zorla?[o]:secim(S,R.rack,o,yuvaSay());
- if(!Array.isArray(al)){if(al==='sira')return false;sfx.no();const e=rackEls.get(id);if(e){e.classList.remove('hayir');void e.offsetWidth;e.classList.add('hayir')}toast({dolu:'Tezgâh dolu!',buz:'Buz için '+(o.buz-S.done)+' makara daha doldur',kilit:'Önce kilitteki rengi tamamen sök',es:'Zincirli eşi henüz kuyruğun önünde değil',iki:'Zincirli ikili için iki boş yuva gerekir'}[al]);return false}
- if(S.tray.length+al.length>yuvaSay())return false;snap();const onceki=buzluIdler();
- for(const m of al){const y=fx.rackPos(m.id);R.rack.splice(R.rack.indexOf(m),1);S.tray.push(m);fx.launch(m,y)}hinted=-1;sfx.pick();buzz(12);
+ const grup=zincirGrubu(R.rack,o);if(o.chainGroupId!=null)zincirVurgula(o.chainGroupId);
+ if(!Array.isArray(al)){if(al==='sira'&&o.chainGroupId==null)return false;if(al==='sira')al='es';sfx.no();for(const m of grup){const e=rackEls.get(m.id);if(e){e.classList.remove('hayir');void e.offsetWidth;e.classList.add('hayir')}}toast({dolu:'Tezgâh dolu!',buz:'Buz için '+(o.buz-S.done)+' makara daha doldur',kilit:'Önce kilitteki rengi tamamen sök',es:'Zincirli makaraların ikisi de önde olmalı',iki:'Zincirli ikili için iki boş yuva gerekir'}[al]);return false}
+ if(S.tray.length+al.length>yuvaSay())return false;snap();const zincirli=al.length>1,yer=zincirli?al.map(m=>rackEls.get(m.id)?.getBoundingClientRect()).filter(Boolean):[],renk=zincirli?zincirRengi(al[0]):'';
+ for(const m of al){const y=fx.rackPos(m.id);R.rack.splice(R.rack.indexOf(m),1);S.tray.push(m);fx.launch(m,y);delete m.chainGroupId}if(zincirli)fx.zincirKir(yer,renk);hinted=-1;sfx.pick();buzz(12);
  birlestir(S.tray,()=>R.nextId++,(g,m,i)=>{R.kazan+=100;R.birlesme++;fx.merge(g,m,i)});render();checkStatus();return true}
+/* Dokunulan zincirin bütün makaraları kısa süre birlikte parlar. */
+let vurgu=null,vurguT=0;
+function zincirVurgula(g){vurgu=g;clearTimeout(vurguT);vurguT=setTimeout(()=>{vurgu=null;if(R)renderRack()},1100);renderRack()}
+/* Geri alınan ikili birlikte yuvadan kuyruğa döner, zincir üzerlerinde yeniden oluşur. */
+function zincirGeriGetir(o,y){const e=rackEls.get(o.id);if(!e||!e.animate)return;const z=e.querySelector('.zn'),r=e.getBoundingClientRect(),t=e.style.transform;if(y&&r.width)e.animate([{transform:'translate('+(y.x-r.width/2)+'px,'+(y.y-fx.rackUst()-40)+'px)'},{transform:t}],{duration:380,easing:'cubic-bezier(.3,1.2,.5,1)'});if(z)z.animate([{opacity:0,transform:'scale(1.7) rotate(12deg)'},{opacity:0,transform:'scale(1.7) rotate(12deg)',offset:.45},{opacity:1,transform:'scale(.94)',offset:.8},{opacity:1,transform:'none'}],{duration:720})}
 const buzluIdler=()=>R.rack.filter(o=>o.buz&&S.done<o.buz).map(o=>o.id);
 function restart(){init(L.n);toast('Bölüm yeniden başladı')}
 /* --- Yardımlar: önce hak, yoksa altın, reklam veya mağaza --- */
@@ -27,7 +33,7 @@ function geriSecenekleri(){const r=reklamBolumu(L.n),kal=AYAR.reklam.geriAlBolum
  if(serbest())Q.push({ikon:'geri',yazi:'Hamleyi geri al',sag:'Ücretsiz',renk:'blue',is:geriAl});
  else Q.push({ikon:'altin',yazi:'Altınla geri al',sag:fiyatYazi(AYAR.fiyat.geriAl),renk:'sari',kapali:P.altin<AYAR.fiyat.geriAl,is(){if(harca(AYAR.fiyat.geriAl)){kaydet();geriAl()}}});return Q}
 function geriSecenek(){secenekler('Geri alma','Geri alma hakkın kalmadı.',[...geriSecenekleri(),{ikon:'magaza',yazi:'Mağazadan al',renk:'blue',is:()=>magazaGit('yardim')},{yazi:'Vazgeç',renk:'gri',is(){closeDialog()}}])}
-function ipucuBul(){const m=acikRenkler(S),sira=L.sira.find(id=>R.rack.some(r=>r.id===id)),alinir=[0,1,2,3].map(q=>onDeki(R.rack,q)).filter(o=>o&&Array.isArray(secim(S,R.rack,o,yuvaSay()))),yol=alinir.find(o=>o.id===sira||(o.zincir!=null&&R.rack.some(x=>x.id===sira&&x.zincir===o.zincir)));
+function ipucuBul(){const m=acikRenkler(S),sira=L.sira.find(id=>R.rack.some(r=>r.id===id)),alinir=[0,1,2,3].map(q=>onDeki(R.rack,q)).filter(o=>o&&Array.isArray(secim(S,R.rack,o,yuvaSay()))),yol=alinir.find(o=>o.id===sira||(o.chainGroupId!=null&&R.rack.some(x=>x.id===sira&&x.chainGroupId===o.chainGroupId)));
  const ihtiyac=c=>ulasilir(S,c)-S.tray.reduce((a,o)=>a+(o.c===c?o.n:0),0);if(yol&&m.has(yol.c))return yol;return alinir.filter(o=>m.has(o.c)&&ihtiyac(o.c)>0).sort((a,b)=>ihtiyac(b.c)-ihtiyac(a.c))[0]||(cekilebilir(S)?null:yol||alinir[0]||null)}
 function ipucuGoster(o){hinted=o.id;closeDialog();renderRack();sfx.star(1);toast('Parlayan makaraya dokun')}
 function hint(){if(R.bitti||R.tikali)return;const o=ipucuBul();if(!o){toast(cekilebilir(S)?'Makaraların ipi toplamasını bekle':'Bir hamle geri almayı dene');return}if(hinted===o.id){toast('Parlayan makaraya dokun');return}
@@ -78,9 +84,9 @@ const rackEls=new Map();let exposeKey='';
 const acikKey=()=>[...acikRenkler(S)].sort().join()+'|'+S.done;
 function renderRack(){const ex=acikRenkler(S),pos=[0,0,0,0],gor=new Set();exposeKey=acikKey();
  for(const o of R.rack){const i=pos[o.q]++;gor.add(o.id);const on=i===0,buz=o.buz&&S.done<o.buz?o.buz-S.done:0,kilit=o.kilit!=null&&kalanRenk(S,o.kilit)?o.kilit:null,giz=o.gizli&&!on;let b=rackEls.get(o.id);
-  if(!b){b=document.createElement('button');b.type='button';b.dataset.id=o.id;b.innerHTML='<img alt=""><span class="num"></span>';b.onclick=()=>select(o.id);rackEls.set(o.id,b);$('rack').appendChild(b)}
-  const im=b.querySelector('img'),src=sprite(o,on,buz,kilit);if(im&&im.src!==src)im.src=src;const nu=b.querySelector('.num');if(nu){nu.textContent=giz?'?':buz?buz:o.n+(o.next?o.next.n:0);nu.className='num'+(buz?' buz':'')+(kilit!=null?' kl':'')}
-  b.className='spool'+(on?' front':'')+(ex.has(o.c)&&!buz&&kilit===null&&on?' match':'')+(hinted===o.id?' hinted':'');b.style.transform='translate('+o.q*100+'%,'+(i?92+(i-1)*62:0)+'px)';b.disabled=!on;b.setAttribute('aria-label',giz?'Gizli makara':label(o)+(buz?', buzlu':'')+(kilit!==null?', kilitli':'')+(o.zincir!=null?', zincirli':'')+(i?', sırada '+(i+1):''))}
+  if(!b){b=document.createElement('button');b.type='button';b.dataset.id=o.id;b.innerHTML='<img alt="">'+(o.chainGroupId!=null?'<img class="zn" alt="">':'')+'<span class="num"></span>';b.onclick=()=>select(o.id);rackEls.set(o.id,b);$('rack').appendChild(b)}
+  const im=b.querySelector('img'),src=sprite(o,on,buz,kilit);if(im&&im.src!==src)im.src=src;const zn=b.querySelector('.zn');if(zn&&o.chainGroupId!=null){const u=zincirSprite(on,zincirRengi(o));if(zn.src!==u)zn.src=u;b.style.setProperty('--zr',zincirRengi(o))}const nu=b.querySelector('.num');if(nu){nu.textContent=giz?'?':buz?buz:o.n+(o.next?o.next.n:0);nu.className='num'+(buz?' buz':'')+(kilit!=null?' kl':'')}
+  b.className='spool'+(on?' front':'')+(ex.has(o.c)&&!buz&&kilit===null&&on?' match':'')+(hinted===o.id||(o.chainGroupId!=null&&R.rack.some(x=>x.id===hinted&&x.chainGroupId===o.chainGroupId))?' hinted':'')+(o.chainGroupId!=null?' zincirli':'')+(vurgu!=null&&o.chainGroupId===vurgu?' vurgu':'');b.style.transform='translate('+o.q*100+'%,'+(i?92+(i-1)*62:0)+'px)';b.disabled=!on&&o.chainGroupId==null;b.setAttribute('aria-label',giz?'Gizli makara':label(o)+(buz?', buzlu':'')+(kilit!==null?', kilitli':'')+(o.chainGroupId!=null?', zincirli':'')+(i?', sırada '+(i+1):''))}
  for(const[id,b]of rackEls)if(!gor.has(id)){b.remove();rackEls.delete(id)}}
 let shownScore=-1;
 function renderStats(){const pct=Math.floor((L.TOTAL-R.left)*100/L.TOTAL),sc=R.bitti?P.puan:P.puan+R.kazan;$('level').textContent='Bölüm '+L.n;$('progress').style.width=pct+'%';$('progress').parentElement.setAttribute('aria-valuenow',pct);if(sc!==shownScore){shownScore=sc;$('scoreNum').textContent=say(sc)}$('undo').disabled=!R.undoStack.length||R.bitti;$('undoN').textContent=serbest()?'∞':P.geri;$('hintN').textContent=serbest()?'∞':P.ipucu;$('altinNum').textContent=say(P.altin)}

@@ -4,7 +4,7 @@
    Gerçek ad, yaş, konum, telefon ya da reklam kimliği gönderilmez. Ayarlardan kapatılınca sunucudaki kayıt da silinir.
    Aşağıdaki iki değer boşken hiçbir bağlantı kurulmaz (bkz. PANEL-KURULUMU.md). Bunlar gizli değildir. */
 const FIREBASE={apiKey:'',projectId:''};
-const SURUM='3.6';
+const SURUM='3.7';
 const Istatistik=(()=>{const ARALIK=120000,EN_AZ=15000,KOK='https://firestore.googleapis.com/v1/',KIM='https://identitytoolkit.googleapis.com/v1/accounts:';
  let kimlik=null,jeton='',bitis=0,sira=Promise.resolve(),son=0,sonLog=0,uyanik=false,saat=0,hediyeSayac=0;
  const acik=()=>!!(FIREBASE.apiKey&&FIREBASE.projectId&&P.yas&&P.ayar.istatistik);

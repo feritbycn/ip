@@ -136,3 +136,7 @@ select{width:100%;height:54px;border-radius:17px;border:3px solid #22a9b0;backgr
 .hepsi{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:58px;margin:0 0 13px;padding:7px 14px;border-radius:20px;text-align:left;font-weight:800;font-size:20px;line-height:1.1;background:linear-gradient(#8bea64,#3fbf3b);box-shadow:0 5px 0 #1c7a27,inset 0 2px 0 #fff8,0 0 18px #8bea6488;text-shadow:0 1px 1px #0006}.hepsi:active{transform:translateY(3px)}.hepsi small{display:block;font-size:13px}
 .ho{display:flex;gap:9px;padding:7px 11px;border-radius:14px;background:#0003}.ho .od+.od{margin-left:0}
 .toplam{display:flex;justify-content:center;flex-wrap:wrap;gap:16px;margin:6px 0 14px}.toplam .od{font-size:27px!important;color:#a94f10}.toplam .od svg{width:40px}.toplam .od+.od{margin-left:0}
+/* Zincirli makaralar */
+.spool.zincirli{pointer-events:auto}.spool.vurgu{z-index:3}
+.spool.vurgu:after{content:"";position:absolute;left:50%;top:50px;width:82px;height:82px;margin:-41px;border-radius:50%;box-shadow:0 0 0 4px var(--zr),0 0 12px 5px var(--zr);pointer-events:none;animation:zincirV .5s infinite alternate}.spool.vurgu:not(.front):after{top:40px;width:76px;height:76px;margin:-38px}
+@keyframes zincirV{to{opacity:.45;transform:scale(1.06)}}

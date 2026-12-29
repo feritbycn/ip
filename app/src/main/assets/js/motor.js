@@ -47,24 +47,27 @@ function birlestir(tray,yeniId,cb){for(;;){let hit=null;for(const a of tray){if(
 /* Makaranın kendi engeli (kuyruk sırası hariç): null | 'buz' | 'kilit' */
 function engel(S,o){if(o.buz&&S.done<o.buz)return'buz';if(o.kilit!=null&&kalanRenk(S,o.kilit))return'kilit';return null}
 function onDeki(rack,q){return rack.find(o=>o.q===q)}
+/* Zincir grubu: aynı chainGroupId değerini taşıyan makaralar. Hepsi önde, engelsiz ve hepsine boş yuva varsa birlikte alınır. */
+const zincirGrubu=(rack,o)=>o.chainGroupId==null?[o]:rack.filter(p=>p.chainGroupId===o.chainGroupId);
 /* Seçilince alınacak makaralar; alınamıyorsa neden metni */
 function secim(S,rack,o,yuva){if(onDeki(rack,o.q)!==o)return'sira';const e=engel(S,o);if(e)return e;
- if(o.zincir==null)return S.tray.length>=yuva?'dolu':[o];
- const es=rack.find(p=>p!==o&&p.zincir===o.zincir);if(!es)return S.tray.length>=yuva?'dolu':[o];
+ if(o.chainGroupId==null)return S.tray.length>=yuva?'dolu':[o];
+ const es=rack.find(p=>p!==o&&p.chainGroupId===o.chainGroupId);if(!es)return S.tray.length>=yuva?'dolu':[o];
  if(onDeki(rack,es.q)!==es)return'es';const f=engel(S,es);if(f)return f;return S.tray.length+2>yuva?'iki':[o,es]}
 /* Kural: boş yuva varken oyun asla kilitlenmez. Sökülecek ip ve alınabilecek makara kalmadıysa öndeki bir makaranın
-   buzu, renk kilidi ya da zinciri kendiliğinden açılır. Açılan makarayı döndürür. */
+   buzu ya da renk kilidi kendiliğinden açılır. Zincir açılmaz; zincirli ikili her zaman iki boş yuva ister. Açılan makarayı döndürür. */
 function engelKaldir(S,rack,yuva,left){if(left<=0||cekilebilir(S))return null;
  // Çok renkli makara: ilk rengi kendi ikinci renginin altında kaldıysa renk sırası değişir.
  const acik=acikRenkler(S),cift=S.tray.find(o=>o.next&&acik.has(o.next.c));if(cift){const n=cift.next;cift.next={c:cift.c,n:cift.n};cift.c=n.c;cift.n=cift.cap=n.n;return cift}
  if(S.tray.length>=yuva)return null;const f=[];for(let q=0;q<KUYRUK;q++){const o=onDeki(rack,q);if(!o)continue;if(Array.isArray(secim(S,rack,o,yuva)))return null;f.push(o)}
- if(!f.length)return null;const o=f.find(o=>acik.has(o.c))||f[0];if(o.zincir!=null){const z=o.zincir;for(const p of rack)if(p.zincir===z)delete p.zincir}delete o.buz;delete o.kilit;return o}
+ // Zincir asla kendiliğinden kopmaz: zincirli makara burada yalnızca zinciri olmayan engeller (buz, kilit) yüzünden seçilebilir.
+ const g=f.filter(o=>o.chainGroupId==null);if(!g.length)return null;const o=g.find(o=>acik.has(o.c))||g[0];delete o.buz;delete o.kilit;return o}
 function tikandi(S,rack,yuva,left){if(left<=0||cekilebilir(S))return false;for(let q=0;q<KUYRUK;q++){const o=onDeki(rack,q);if(o&&Array.isArray(secim(S,rack,o,yuva)))return false}return true}
 
 /* --- Çözüm denetimi: verilen sıra, reklam ve satın alma olmadan yalnızca ücretsiz yuvalarla oynanır. --- */
 function yeniDurum(L){return{L,heights:Array(L.W).fill(L.H-1),tray:[],round:0,done:0}}
 function yerles(S){let p,t=0;while((p=ilerle(S)))t+=p;return t}
-function dogrula(L,sira,yuva,kayit){const S=yeniDurum(L);let id=1e6,kalan=L.TOTAL;for(let i=0;i<sira.length;i++){const al=[sira[i]];if(sira[i].zincir!=null&&sira[i+1]&&sira[i+1].zincir===sira[i].zincir)al.push(sira[++i]);
+function dogrula(L,sira,yuva,kayit){const S=yeniDurum(L);let id=1e6,kalan=L.TOTAL;for(let i=0;i<sira.length;i++){const al=[sira[i]];if(sira[i].chainGroupId!=null&&sira[i+1]&&sira[i+1].chainGroupId===sira[i].chainGroupId)al.push(sira[++i]);
   if(S.tray.length+al.length>yuva)return false;for(const o of al)if(engel(S,o))return false;
   if(kayit)kayit(i,S);for(const o of al)S.tray.push({...o,next:o.next?{...o.next}:null});birlestir(S.tray,()=>id++);kalan-=yerles(S)}
  return kalan===0&&!S.tray.length}
@@ -115,18 +118,18 @@ function bolumKur(n,tohum){const k=kaplama(n,tohum),B={...BASAMAK[k.b]},rng=rasg
  let sira=uret(L,rng,B.parca,B.yuva,n>=MEK.birlesme);
  sira=mekanikEkle(L,n,sira,rng,B.yuva);
  const len=Array(KUYRUK).fill(0),son={};sira.forEach((o,i)=>{o.id=i;const enaz=Math.min(...len);let ad=[0,1,2,3].filter(q=>len[q]<=enaz+(k.b>1?1:0));
-  if(o.zincir!=null&&son[o.zincir]!=null){ad=ad.filter(q=>q!==son[o.zincir]);if(!ad.length)ad=[0,1,2,3].filter(q=>q!==son[o.zincir])}
-  o.q=i<4?i:ad[Math.floor(rng()*ad.length)];if(o.zincir!=null)son[o.zincir]=o.q;if(o.gizli&&len[o.q]===0)delete o.gizli;len[o.q]++});
+  if(o.chainGroupId!=null&&son[o.chainGroupId]!=null){ad=ad.filter(q=>q!==son[o.chainGroupId]);if(!ad.length)ad=[0,1,2,3].filter(q=>q!==son[o.chainGroupId])}
+  o.q=i<4?i:ad[Math.floor(rng()*ad.length)];if(o.chainGroupId!=null)son[o.chainGroupId]=o.q;if(o.gizli&&len[o.q]===0)delete o.gizli;len[o.q]++});
  L.rack=sira;L.sira=sira.map(o=>o.id);return L}
 
 function mekanikEkle(L,n,sira,rng,yuva){const ileri=Math.max(0,basamakNo(n)-1);
  // Çok renkli: bir makara, sonra gelen küçük bir makarayı içine alır.
  if(n>=MEK.cift){const hedef=1+Math.floor(ileri/2);let e=0;for(let t=0;t<14&&e<hedef;t++){const i=1+Math.floor(rng()*(sira.length-3)),j=i+1+Math.floor(rng()*Math.min(5,sira.length-i-1)),a=sira[i],b=sira[j];if(!a||!b||a.next||b.next||a.c===b.c||a.grade>1||b.grade>1)continue;
    const y=sira.map(o=>({...o,next:o.next?{...o.next}:null}));y[i].next={c:b.c,n:b.n};y.splice(j,1);if(dogrula(L,y,yuva)){sira=y;e++}}}
- if(n>=MEK.zincir){const hedef=1+Math.floor(ileri/3);let e=0;for(let t=0;t<14&&e<hedef;t++){const i=1+Math.floor(rng()*(sira.length-3));if(sira[i].zincir!=null||sira[i+1].zincir!=null)continue;const y=sira.map(o=>({...o,next:o.next?{...o.next}:null}));y[i].zincir=y[i+1].zincir=e;if(dogrula(L,y,yuva)){sira=y;e++}}}
+ if(n>=MEK.zincir){const hedef=1+Math.floor(ileri/3);let e=0;for(let t=0;t<14&&e<hedef;t++){const i=1+Math.floor(rng()*(sira.length-3));if(sira[i].chainGroupId!=null||sira[i+1].chainGroupId!=null)continue;const y=sira.map(o=>({...o,next:o.next?{...o.next}:null}));y[i].chainGroupId=y[i+1].chainGroupId='B'+n+'-Z'+(e+1);if(dogrula(L,y,yuva)){sira=y;e++}}}
  // Buz ve renk kilidi: çözüm yolunda makaraya sıra geldiğinde engel zaten kalkmış olur.
- const an=[];dogrula(L,sira,yuva,(i,S)=>{const biten=[];L.palette.forEach((_,c)=>{if(!kalanRenk(S,c))biten.push(c)});an[i]={done:S.done,biten};if(sira[i].zincir!=null&&i&&sira[i-1].zincir===sira[i].zincir)an[i-1]=an[i]});
- const bos=()=>karistir(sira.map((_,i)=>i).filter(i=>i>=4&&an[i]&&!sira[i].buz&&sira[i].kilit==null&&sira[i].zincir==null&&!sira[i].altin&&!sira[i].gizli),rng);
+ const an=[];dogrula(L,sira,yuva,(i,S)=>{const biten=[];L.palette.forEach((_,c)=>{if(!kalanRenk(S,c))biten.push(c)});an[i]={done:S.done,biten};if(sira[i].chainGroupId!=null&&i&&sira[i-1].chainGroupId===sira[i].chainGroupId)an[i-1]=an[i]});
+ const bos=()=>karistir(sira.map((_,i)=>i).filter(i=>i>=4&&an[i]&&!sira[i].buz&&sira[i].kilit==null&&sira[i].chainGroupId==null&&!sira[i].altin&&!sira[i].gizli),rng);
  if(n>=MEK.kilit){let e=0;for(const i of bos()){if(e>=1+Math.floor(ileri/3))break;if(!an[i].biten.length)continue;sira[i].kilit=an[i].biten[Math.floor(rng()*an[i].biten.length)];e++}}
  if(n>=MEK.buzlu){let e=0;for(const i of bos()){if(e>=1+ileri)break;if(an[i].done<2)continue;sira[i].buz=Math.max(1,an[i].done-Math.floor(rng()*2));e++}}
  if(n>=MEK.altin){let e=0;for(const i of bos()){if(e>=(n%10===0?2:1))break;sira[i].altin=1;e++}}

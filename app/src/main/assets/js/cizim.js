@@ -15,6 +15,7 @@ const sfx=(()=>{let ac=null,out=null,lastTick=0,note=0;
  done:k=>[0,2,4].forEach((s,i)=>tone(scale[Math.min(7,s+k)]*1.0,.24,{at:i*.07,v:.2,type:'triangle'})),
  merge:()=>[392,523,659,1047].forEach((f,i)=>tone(f,.32,{at:i*.055,v:.2,type:'triangle'})),
  star:i=>tone([784,988,1319][i]||988,.4,{v:.24,type:'triangle'}),
+ zincir:()=>{[[1240,.34,.13],[2067,.4,.11],[3130,.3,.08],[4420,.2,.05]].forEach(([f,d,v])=>tone(f,d,{v,type:'triangle',to:f*.985}));[1,2,3,4].forEach(i=>{const f=1900+Math.random()*1500;tone(f,.14,{at:.05+i*.055,v:.07,type:'triangle'});tone(f*1.51,.1,{at:.05+i*.055,v:.04})});tone(150,.09,{to:70,v:.3,type:'square'})},
  buz:()=>[2100,2700,3300].forEach((f,i)=>tone(f,.12,{at:i*.03,v:.09,type:'triangle'})),coin:()=>[988,1319].forEach((f,i)=>tone(f,.2,{at:i*.07,v:.16,type:'square'})),
  win:()=>[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,.42,{at:i*.11,v:.22,type:'triangle'})),
  fail:()=>[392,330,262].forEach((f,i)=>tone(f,.3,{at:i*.14,v:.2,type:'triangle'})),
@@ -89,14 +90,26 @@ function drawSpool(p,x,y,s,c,fill,ph,b=VARS,edge){p.save();p.translate(x,y);cons
  disc(p,cy,r,th,f,b);face(p,cy,r,c,ph,b);p.restore()}
 /* Kuyruktaki engellerin çizimi */
 function buzCiz(p,x,y,w,h){p.save();p.translate(x,y);const q=[[-w,-h*.7],[-w*.55,-h],[w*.5,-h*.95],[w,-h*.55],[w*.95,h*.6],[w*.5,h],[-w*.6,h*.95],[-w*.96,h*.5]];p.beginPath();q.forEach(([a,b],i)=>i?p.lineTo(a,b):p.moveTo(a,b));p.closePath();const g=p.createLinearGradient(-w,-h,w,h);g.addColorStop(0,'#f2fdffd8');g.addColorStop(.45,'#9adcf7a8');g.addColorStop(1,'#4fa8e0c0');p.fillStyle=g;p.fill();p.strokeStyle='#fff';p.lineWidth=2;p.stroke();p.globalAlpha=.75;p.lineWidth=1.500;p.beginPath();p.moveTo(-w*.55,-h);p.lineTo(-w*.3,-h*.4);p.lineTo(-w,-h*.1);p.moveTo(-w*.3,-h*.4);p.lineTo(w*.5,-h*.95);p.moveTo(w*.95,h*.6);p.lineTo(w*.45,h*.4);p.lineTo(w*.5,h);p.stroke();p.fillStyle='#fff';p.globalAlpha=.8;p.beginPath();p.moveTo(-w*.8,-h*.6);p.lineTo(-w*.5,-h*.8);p.lineTo(-w*.62,-h*.2);p.closePath();p.fill();p.restore()}
-function zincirCiz(p,x,y,w,c){p.save();p.translate(x,y);p.rotate(-.35);for(let i=-3;i<=3;i++)for(const[l,k]of[[6,'#1c2138'],[3.600,i%2?'#c9d2e6':'#8e9ab8']]){p.strokeStyle=k;p.lineWidth=l;p.beginPath();p.ellipse(i*w/3.2,0,i%2?w*.1:w*.21,i%2?w*.04:w*.13,0,0,7);p.stroke()}p.restore();p.fillStyle='#1c2138';p.beginPath();p.arc(x+w*.72,y+w*.52,w*.25,0,7);p.fill();p.fillStyle=c;p.beginPath();p.arc(x+w*.72,y+w*.52,w*.19,0,7);p.fill()}
+/* Tek zincir halkası: yan yana gelen halkalar sırayla önden (halka) ve yandan (ince) görünür. */
+function halkaCiz(p,x,y,a,r,yan){p.save();p.translate(x,y);p.rotate(a);const w=yan?r*.98:r*1.12,h=yan?r*.2:r*.66,g=p.createLinearGradient(0,-h-r*.3,0,h+r*.3);g.addColorStop(0,'#ffffff');g.addColorStop(.28,'#dfe6f0');g.addColorStop(.52,'#8f9bb0');g.addColorStop(.74,'#c9d2e0');g.addColorStop(1,'#5d687e');
+ p.lineCap='round';p.strokeStyle='#1a2036';p.lineWidth=r*.74;p.beginPath();p.ellipse(0,0,w,h,0,0,7);p.stroke();p.strokeStyle=g;p.lineWidth=r*.48;p.beginPath();p.ellipse(0,0,w,h,0,0,7);p.stroke();
+ p.strokeStyle='#ffffffe0';p.lineWidth=r*.13;p.beginPath();p.ellipse(0,-r*.1,w,h,0,3.500,5.100);p.stroke();p.restore()}
+/* Çapraz iki zincir. Uçlar kenarda, kesişme sayının altında: sayı bölgesi boş kalır. (96x112 makara çizim alanı) */
+const ZINCIR_YOL={on:[[[13,31],[83,86]],[[83,31],[13,86]]],arka:[[[15,42],[81,73]],[[81,42],[15,73]]]};
+function zincirHalkalari(on){const c=[];for(const[[ax,ay],[bx,by]]of ZINCIR_YOL[on?'on':'arka']){const u=Math.hypot(bx-ax,by-ay),n=Math.round(u/7.600),a=Math.atan2(by-ay,bx-ax);for(let i=0;i<=n;i++)c.push([ax+(bx-ax)*i/n,ay+(by-ay)*i/n,a,i%2===1])}return c}
+function zincirCiz(p,on,c){const H=zincirHalkalari(on);p.save();p.shadowColor='#0b102099';p.shadowBlur=5;p.shadowOffsetY=4;for(const yan of[false,true])for(const h of H)if(h[3]===yan)halkaCiz(p,h[0],h[1],h[2],5.200,yan);p.restore();
+ // bağlantı noktası: aynı gruptaki makaralarda aynı renk
+ const x=on?78:76,y=on?92:70;p.fillStyle='#1a2036';p.beginPath();p.arc(x,y,9.500,0,7);p.fill();p.fillStyle='#fff';p.beginPath();p.arc(x,y,7.900,0,7);p.fill();const g=p.createRadialGradient(x-2,y-2.500,.5,x,y,6.500);g.addColorStop(0,shade(c,1.6));g.addColorStop(.5,c);g.addColorStop(1,shade(c,.72));p.fillStyle=g;p.beginPath();p.arc(x,y,6.200,0,7);p.fill()}
 function kilitCiz(p,x,y,w,c){p.save();p.translate(x,y);for(const[l,k]of[[w*.44,'#1c2138'],[w*.24,'#dfe6f5']]){p.strokeStyle=k;p.lineWidth=l;p.beginPath();p.arc(0,-w*.35,w*.46,Math.PI,0);p.lineTo(w*.46,0);p.moveTo(-w*.46,-w*.35);p.lineTo(-w*.46,0);p.stroke()}p.fillStyle='#1c2138';p.beginPath();p.roundRect(-w*.86,-w*.3,w*1.72,w*1.36,w*.3);p.fill();const g=p.createLinearGradient(-w,0,w,w);g.addColorStop(0,shade(c,1.4));g.addColorStop(1,shade(c,.85));p.fillStyle=g;p.beginPath();p.roundRect(-w*.74,-w*.19,w*1.48,w*1.13,w*.22);p.fill();p.fillStyle='#1c2138';p.beginPath();p.arc(0,w*.24,w*.17,0,7);p.fill();p.fillRect(-w*.07,w*.24,w*.14,w*.4);p.restore()}
-const ZINCIR_RENK=['#ff5f7a','#3fd0a0','#ffb52e','#7a8cff'];
+const ZINCIR_RENK=['#ff4f6d','#25c98f','#ffb01f','#5b7bff','#c45cf0','#2fc4e8'];
+const zincirRengi=o=>ZINCIR_RENK[(Number(String(o.chainGroupId).split('-Z')[1])-1)%ZINCIR_RENK.length];
+const zincirSprites=new Map();
+function zincirSprite(on,c){const k=on+c;if(!zincirSprites.has(k)){const q=document.createElement('canvas');q.width=240;q.height=280;const p=q.getContext('2d');p.scale(2.5,2.5);zincirCiz(p,on,c);zincirSprites.set(k,q.toDataURL('image/png'))}return zincirSprites.get(k)}
 const sprites=new Map();
-function sprite(o,on,buz,kilit){const c=L.palette[o.c],b=bicim(o),giz=o.gizli&&!on,k=[c,b.buyuk,b.altin,b.next,b.skin,on,giz,buz,kilit!=null?L.palette[kilit]:'',o.zincir].join();if(!sprites.has(k)){if(sprites.size>260)sprites.clear();const q=document.createElement('canvas');q.width=240;q.height=280;const p=q.getContext('2d');p.scale(2.5,2.5);
+function sprite(o,on,buz,kilit){const c=L.palette[o.c],b=bicim(o),giz=o.gizli&&!on,k=[c,b.buyuk,b.altin,b.next,b.skin,on,giz,buz,kilit!=null?L.palette[kilit]:''].join();if(!sprites.has(k)){if(sprites.size>260)sprites.clear();const q=document.createElement('canvas');q.width=240;q.height=280;const p=q.getContext('2d');p.scale(2.5,2.5);
   if(giz)drawCap(p,48,36,72,'#6f7896',{skin:'klasik'});else on?drawSpool(p,48,48,72,c,.1,0,b,true):drawCap(p,48,36,72,c,b);
   if(b.altin&&!giz){p.fillStyle='#fff6c0';for(const[x,y,r]of[[74,20,6],[24,56,4.500]]){p.beginPath();p.moveTo(x,y-r);p.quadraticCurveTo(x,y,x+r,y);p.quadraticCurveTo(x,y,x,y+r);p.quadraticCurveTo(x,y,x-r,y);p.quadraticCurveTo(x,y,x,y-r);p.fill()}}
-  const cy=on?50:42;if(o.zincir!=null)zincirCiz(p,48,cy+8,30,ZINCIR_RENK[o.zincir%4]);if(buz)buzCiz(p,48,cy,36,on?42:33);if(kilit!=null)kilitCiz(p,48,cy+4,19,L.palette[kilit]);
+  const cy=on?50:42;if(buz)buzCiz(p,48,cy,36,on?42:33);if(kilit!=null)kilitCiz(p,48,cy+4,19,L.palette[kilit]);
   sprites.set(k,q.toDataURL('image/png'))}return sprites.get(k)}
 
 /* ================= Efekt katmanı ================= */
@@ -164,11 +177,14 @@ const fx=(()=>{const el=$('fx'),g=el.getContext('2d');let views=new Map(),keep=n
    g.save();g.translate(x,y);g.rotate(m*5);const z=(1+Math.sin(h*Math.PI)*.22)*(1-m*.72);g.scale(z,z);drawSpool(g,0,0,q.s,q.c,1,q.v.ph+a*8,q.b);g.restore();return true});
   bits=bits.filter(p=>{p.t+=d;if(p.t>=p.d)return false;const a=p.t/p.d;p.vy+=p.g*d;if(p.k==='conf'){p.vx*=.985;p.vy=Math.min(p.vy,190)}if(p.k==='spark'){p.vx*=.965;p.vy*=.975}p.x+=p.vx*d;p.y+=p.vy*d;p.a+=p.va*d;
    if(p.k==='text'){const z=a<.2?easeBack(a/.2):1;g.globalAlpha=a>.7?(1-a)/.3:1;g.save();g.translate(p.x,p.y);g.scale(z,z);outline(p.s,0,0,p.r,p.c);g.restore()}
+   else if(p.k==='halka'){g.globalAlpha=a>.7?(1-a)/.3:1;if(p.yarim){g.save();g.translate(p.x,p.y);g.rotate(p.a);g.beginPath();g.rect(-20,-20,20,40);g.clip();halkaCiz(g,0,0,0,p.r,false);g.restore()}else halkaCiz(g,p.x,p.y,p.a,p.r,p.yan)}
    else if(p.k==='ring'){g.globalAlpha=(1-a)*.85;g.strokeStyle=p.c;g.lineWidth=9*(1-a)+1;g.beginPath();g.arc(p.x,p.y,p.r*easeOut(a),0,7);g.stroke()}
    else if(p.k==='spark'){g.globalAlpha=1-a*a;g.strokeStyle=p.c;g.lineWidth=p.r*(1-a*.6);g.lineCap='round';g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*.05,p.y-p.vy*.05);g.stroke()}
    else{g.globalAlpha=a>.6?(1-a)/.4:1;g.fillStyle=p.c;g.save();g.translate(p.x,p.y);g.rotate(p.a);if(p.k==='star'){starPath(p.r*(1-a*.6));g.fill()}else if(p.k==='conf'){g.scale(1,Math.cos(p.a*1.7));g.fillRect(-p.r*.6,-p.r,p.r*1.2,p.r*2)}else{g.beginPath();g.arc(0,0,p.r*(1-a*.5),0,7);g.fill()}g.restore()}
    g.globalAlpha=1;return true})}
+ /* Zincir kırılması: halkalar bulundukları yerden kopar, bir kısmı ortadan ikiye ayrılır, düşerek kaybolur. */
+ const zincirKir=(yer,c)=>{yer.forEach(m=>{const x0=m.left+m.width/2-48,y0=m.top;zincirHalkalari(true).forEach(([hx,hy,ha,yan],i)=>{if(P.ayar.sade&&i%3)return;const dx=hx-48,dy=hy-58,u=Math.hypot(dx,dy)||1,v=90+Math.random()*170,par=!yan&&i%3===0;for(let k=0;k<(par?2:1);k++)bits.push({k:'halka',yarim:par,yan,x:x0+hx,y:y0+hy,vx:dx/u*v+(Math.random()-.5)*80+(k?50:0),vy:dy/u*v*.6-120-Math.random()*110,g:980,c,r:5.200,t:0,d:.75+Math.random()*.35,a:ha+k*Math.PI,va:(Math.random()-.5)*22})});burst(x0+48,y0+58,['#ffffff','#ffe9a8','#cfd8e8'],14,{k:'spark',speed:300,g:300,r:2.6,d:.35});ring(x0+48,y0+58,'#fff',58,.3)});sfx.zincir();buzz([18,22,30])};
  const buzKir=id=>{const p=rackPos(id);if(p){burst(p.x,p.y,['#d8f5ff','#8fdcff','#fff'],20,{k:'star',speed:240,r:7,d:.7});sfx.buz()}};
- return{buzKir,burst,scoreAt:()=>scoreAt,measure,rackPos,launch,gain,done,merge,win,reset,draw,busy:o=>{const v=views.get(o.id);return!!v&&now()<v.land}}
+ return{yer:id=>{const v=views.get(id)||keep.get(id);return v?{x:v.x,y:v.y}:null},rackUst:()=>$('rack').getBoundingClientRect().top,zincirKir,buzKir,burst,scoreAt:()=>scoreAt,measure,rackPos,launch,gain,done,merge,win,reset,draw,busy:o=>{const v=views.get(o.id);return!!v&&now()<v.land}}
 })();
 

@@ -94,12 +94,19 @@ function buzCiz(p,x,y,w,h){p.save();p.translate(x,y);const q=[[-w,-h*.7],[-w*.55
 function halkaCiz(p,x,y,a,r,yan){p.save();p.translate(x,y);p.rotate(a);const w=yan?r*.98:r*1.12,h=yan?r*.2:r*.66,g=p.createLinearGradient(0,-h-r*.3,0,h+r*.3);g.addColorStop(0,'#ffffff');g.addColorStop(.28,'#dfe6f0');g.addColorStop(.52,'#8f9bb0');g.addColorStop(.74,'#c9d2e0');g.addColorStop(1,'#5d687e');
  p.lineCap='round';p.strokeStyle='#1a2036';p.lineWidth=r*.74;p.beginPath();p.ellipse(0,0,w,h,0,0,7);p.stroke();p.strokeStyle=g;p.lineWidth=r*.48;p.beginPath();p.ellipse(0,0,w,h,0,0,7);p.stroke();
  p.strokeStyle='#ffffffe0';p.lineWidth=r*.13;p.beginPath();p.ellipse(0,-r*.1,w,h,0,3.500,5.100);p.stroke();p.restore()}
-/* Çapraz iki zincir. Uçlar kenarda, kesişme sayının altında: sayı bölgesi boş kalır. (96x112 makara çizim alanı) */
-const ZINCIR_YOL={on:[[[13,31],[83,86]],[[83,31],[13,86]]],arka:[[[15,42],[81,73]],[[81,42],[15,73]]]};
-function zincirHalkalari(on){const c=[];for(const[[ax,ay],[bx,by]]of ZINCIR_YOL[on?'on':'arka']){const u=Math.hypot(bx-ax,by-ay),n=Math.round(u/7.600),a=Math.atan2(by-ay,bx-ax);for(let i=0;i<=n;i++)c.push([ax+(bx-ax)*i/n,ay+(by-ay)*i/n,a,i%2===1])}return c}
-function zincirCiz(p,on,c){const H=zincirHalkalari(on);p.save();p.shadowColor='#0b102099';p.shadowBlur=5;p.shadowOffsetY=4;for(const yan of[false,true])for(const h of H)if(h[3]===yan)halkaCiz(p,h[0],h[1],h[2],5.200,yan);p.restore();
+/* Makaranın belini saran kısa zincir: bağlantı zinciri bunun uçlarından çıkar. Sayının altında kalır. (96x112 makara alanı) */
+const BEL={on:[17,57,79,57,17],arka:[19,46,77,46,27]};
+function belHalkalari(on){const[ax,ay,bx,by,s]=BEL[on?'on':'arka'];return egriHalkalar(ax,ay,(ax+bx)/2,(ay+by)/2+s,bx,by,8.600)}
+/* Eğri boyunca eşit aralıklı halkalar: yol uzadıkça halka eklenir, kısaldıkça azalır. */
+function egriHalkalar(ax,ay,mx,my,bx,by,ara,bas=1,son=1){const N=40,yol=[0],P0=[];for(let i=0;i<=N;i++){const t=i/N,u=1-t,x=u*u*ax+2*u*t*mx+t*t*bx,y=u*u*ay+2*u*t*my+t*t*by;P0.push([x,y]);if(i)yol.push(yol[i-1]+Math.hypot(x-P0[i-1][0],y-P0[i-1][1]))}
+ const u=yol[N],n=Math.max(2,Math.round(u/ara)),c=[];for(let k=0,j=1;k<=n;k++){const f=k/n;if(f>bas&&f<son)continue;const d=u*f;while(j<N&&yol[j]<d)j++;const a=P0[j-1],b=P0[j],g=(d-yol[j-1])/((yol[j]-yol[j-1])||1);c.push([a[0]+(b[0]-a[0])*g,a[1]+(b[1]-a[1])*g,Math.atan2(b[1]-a[1],b[0]-a[0]),k%2===1])}return c}
+const halkaResim=new Map();
+/* Halkalar bir kez çizilip saklanır, zincir her karede bunlardan dizilir. */
+function halkaBas(p,x,y,a,r,yan){const k=r+'_'+yan;let q=halkaResim.get(k);if(!q){q=document.createElement('canvas');q.width=q.height=Math.ceil(r*4*3);const h=q.getContext('2d');h.scale(3,3);halkaCiz(h,r*2,r*2,0,r,yan);halkaResim.set(k,q)}p.save();p.translate(x,y);p.rotate(a);p.drawImage(q,-r*2,-r*2,r*4,r*4);p.restore()}
+function zincirDiz(p,H,r){p.save();p.globalAlpha=.34;p.strokeStyle='#0b1020';p.lineWidth=r*1.5;p.lineCap=p.lineJoin='round';p.setLineDash([]);p.beginPath();let once=null;for(const[x,y]of H){if(!once||Math.hypot(x-once[0],y-once[1])>r*4)p.moveTo(x-2,y+6);else p.lineTo(x-2,y+6);once=[x,y]}p.stroke();p.restore();for(const yan of[false,true])for(const h of H)if(h[3]===yan)halkaBas(p,h[0],h[1],h[2],r,yan)}
+function zincirCiz(p,on,c){zincirDiz(p,belHalkalari(on),5.600);
  // bağlantı noktası: aynı gruptaki makaralarda aynı renk
- const x=on?78:76,y=on?92:70;p.fillStyle='#1a2036';p.beginPath();p.arc(x,y,9.500,0,7);p.fill();p.fillStyle='#fff';p.beginPath();p.arc(x,y,7.900,0,7);p.fill();const g=p.createRadialGradient(x-2,y-2.500,.5,x,y,6.500);g.addColorStop(0,shade(c,1.6));g.addColorStop(.5,c);g.addColorStop(1,shade(c,.72));p.fillStyle=g;p.beginPath();p.arc(x,y,6.200,0,7);p.fill()}
+ const x=on?76:75,y=on?90:70;p.fillStyle='#1a2036';p.beginPath();p.arc(x,y,9.500,0,7);p.fill();p.fillStyle='#fff';p.beginPath();p.arc(x,y,7.900,0,7);p.fill();const g=p.createRadialGradient(x-2,y-2.500,.5,x,y,6.500);g.addColorStop(0,shade(c,1.6));g.addColorStop(.5,c);g.addColorStop(1,shade(c,.72));p.fillStyle=g;p.beginPath();p.arc(x,y,6.200,0,7);p.fill()}
 function kilitCiz(p,x,y,w,c){p.save();p.translate(x,y);for(const[l,k]of[[w*.44,'#1c2138'],[w*.24,'#dfe6f5']]){p.strokeStyle=k;p.lineWidth=l;p.beginPath();p.arc(0,-w*.35,w*.46,Math.PI,0);p.lineTo(w*.46,0);p.moveTo(-w*.46,-w*.35);p.lineTo(-w*.46,0);p.stroke()}p.fillStyle='#1c2138';p.beginPath();p.roundRect(-w*.86,-w*.3,w*1.72,w*1.36,w*.3);p.fill();const g=p.createLinearGradient(-w,0,w,w);g.addColorStop(0,shade(c,1.4));g.addColorStop(1,shade(c,.85));p.fillStyle=g;p.beginPath();p.roundRect(-w*.74,-w*.19,w*1.48,w*1.13,w*.22);p.fill();p.fillStyle='#1c2138';p.beginPath();p.arc(0,w*.24,w*.17,0,7);p.fill();p.fillRect(-w*.07,w*.24,w*.14,w*.4);p.restore()}
 const ZINCIR_RENK=['#ff4f6d','#25c98f','#ffb01f','#5b7bff','#c45cf0','#2fc4e8'];
 const zincirRengi=o=>ZINCIR_RENK[(Number(String(o.chainGroupId).split('-Z')[1])-1)%ZINCIR_RENK.length];
@@ -111,6 +118,25 @@ function sprite(o,on,buz,kilit){const c=L.palette[o.c],b=bicim(o),giz=o.gizli&&!
   if(b.altin&&!giz){p.fillStyle='#fff6c0';for(const[x,y,r]of[[74,20,6],[24,56,4.500]]){p.beginPath();p.moveTo(x,y-r);p.quadraticCurveTo(x,y,x+r,y);p.quadraticCurveTo(x,y,x,y+r);p.quadraticCurveTo(x,y,x-r,y);p.quadraticCurveTo(x,y,x,y-r);p.fill()}}
   const cy=on?50:42;if(buz)buzCiz(p,48,cy,36,on?42:33);if(kilit!=null)kilitCiz(p,48,cy+4,19,L.palette[kilit]);
   sprites.set(k,q.toDataURL('image/png'))}return sprites.get(k)}
+
+/* ================= Bağlantı zinciri =================
+   Aynı chainGroupId taşıyan iki makarayı birbirine bağlar. Uçlar makaraları izler; ortası yay gibi sallanır.
+   Kuyruktaki makaraların arkasında çizilir, sayıları kapatmaz. */
+const Zincir=(()=>{const D=new Map();let el=null,iz='',son=[];
+ const uc=(e,on,yon)=>{const r=e.getBoundingClientRect(),[ax,ay,bx,by]=BEL[on?'on':'arka'];return[r.left+r.width/2+((yon>0?bx:ax)-48),r.top+(yon>0?by:ay)]};
+ function ciftler(){const g=new Map(),pos=[0,0,0,0];for(const o of R.rack){const on=pos[o.q]++===0;if(o.chainGroupId!=null){if(!g.has(o.chainGroupId))g.set(o.chainGroupId,[]);g.get(o.chainGroupId).push([o,on])}}return g}
+ function hesapla(t,dt){const g=ciftler();for(const k of D.keys())if(!g.has(k))D.delete(k);son=[];
+  for(const[k,v]of g){if(v.length<2)continue;const ea=rackEls.get(v[0][0].id),eb=rackEls.get(v[1][0].id);if(!ea||!eb)continue;let A=v[0],B=v[1],a=ea,b=eb;if(A[0].q>B[0].q){[A,B]=[B,A];[a,b]=[eb,ea]}
+   const p=uc(a,A[1],1),q=uc(b,B[1],-1),u=Math.hypot(q[0]-p[0],q[1]-p[1]),hx=(p[0]+q[0])/2,hy=(p[1]+q[1])/2+Math.min(46,14+u*.13);let s=D.get(k);if(!s)D.set(k,s={x:hx,y:hy,vx:0,vy:0,t0:-1e9,tit:-1e9});
+   const h=Math.min(.033,dt/1000);if(P.ayar.sade){s.x=hx;s.y=hy;s.vx=s.vy=0}else for(let i=0;i<2;i++){s.vx+=((hx-s.x)*150-s.vx*7)*h/2;s.vy+=((hy-s.y)*150-s.vy*7)*h/2;s.x+=s.vx*h/2;s.y+=s.vy*h/2}
+   const z=(t-s.tit)/320,dy=z>=0&&z<1?Math.sin(z*38)*(1-z)*9:0,f=clamp((t-s.t0)/420)/2;if(t<s.t0)continue;son.push({k,H:egriHalkalar(p[0],p[1],s.x,s.y+dy,q[0],q[1],9,f<.5?f:1,f<.5?1-f:1),renk:zincirRengi(A[0])})}
+  return son}
+ function ciz(t,dt){if(!el){el=document.createElement('canvas');el.className='zkat';$('rack').insertBefore(el,$('rack').firstChild)}const L0=hesapla(t,dt),y=L0.map(z=>z.k+z.H.map(h=>(h[0]*2|0)+','+(h[1]*2|0)).join()).join(';')+vurgu;if(y===iz)return;iz=y;
+  const r=$('rack').getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1),w=Math.round(r.width*d),h=Math.round(r.height*d);if(el.width!==w||el.height!==h){el.width=w;el.height=h}const p=el.getContext('2d');p.setTransform(1,0,0,1,0,0);p.clearRect(0,0,w,h);p.setTransform(d,0,0,d,-r.left*d,-r.top*d);
+  for(const z of L0){if(vurgu===z.k){p.save();p.globalAlpha=.75;p.strokeStyle=z.renk;p.lineWidth=17;p.lineCap=p.lineJoin='round';p.beginPath();z.H.forEach((q,i)=>i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]));p.stroke();p.restore()}zincirDiz(p,z.H,6)}}
+ /* Ekranda o an görünen bütün halkalar (bağlantı + iki makaranın beli): kırılma animasyonu için */
+ function halkalar(k,uyeler){const c=[...(son.find(z=>z.k===k)?.H||[])];for(const o of uyeler){const e=rackEls.get(o.id);if(!e)continue;const r=e.getBoundingClientRect();for(const h of belHalkalari(true))c.push([r.left+r.width/2-48+h[0],r.top+h[1],h[2],h[3]])}return c}
+ return{ciz,halkalar,titret:k=>{const s=D.get(k);if(s)s.tit=now()},kur:(k,t)=>{D.delete(k);hesapla(now(),16);const s=D.get(k);if(s)s.t0=now()+t},sifirla:()=>{D.clear();iz='';son=[]},son:()=>son}})();
 
 /* ================= Efekt katmanı ================= */
 const fx=(()=>{const el=$('fx'),g=el.getContext('2d');let views=new Map(),keep=new Map(),ghosts=[],bits=[],slots=[],loom={left:0,top:0,width:1,height:1,bottom:1},scoreAt={x:0,y:0},vw=1,vh=1,dpr=1,combo=0,lastDone=0,serial=0,gained=0,gainT=0;
@@ -182,8 +208,8 @@ const fx=(()=>{const el=$('fx'),g=el.getContext('2d');let views=new Map(),keep=n
    else if(p.k==='spark'){g.globalAlpha=1-a*a;g.strokeStyle=p.c;g.lineWidth=p.r*(1-a*.6);g.lineCap='round';g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*.05,p.y-p.vy*.05);g.stroke()}
    else{g.globalAlpha=a>.6?(1-a)/.4:1;g.fillStyle=p.c;g.save();g.translate(p.x,p.y);g.rotate(p.a);if(p.k==='star'){starPath(p.r*(1-a*.6));g.fill()}else if(p.k==='conf'){g.scale(1,Math.cos(p.a*1.7));g.fillRect(-p.r*.6,-p.r,p.r*1.2,p.r*2)}else{g.beginPath();g.arc(0,0,p.r*(1-a*.5),0,7);g.fill()}g.restore()}
    g.globalAlpha=1;return true})}
- /* Zincir kırılması: halkalar bulundukları yerden kopar, bir kısmı ortadan ikiye ayrılır, düşerek kaybolur. */
- const zincirKir=(yer,c)=>{yer.forEach(m=>{const x0=m.left+m.width/2-48,y0=m.top;zincirHalkalari(true).forEach(([hx,hy,ha,yan],i)=>{if(P.ayar.sade&&i%3)return;const dx=hx-48,dy=hy-58,u=Math.hypot(dx,dy)||1,v=90+Math.random()*170,par=!yan&&i%3===0;for(let k=0;k<(par?2:1);k++)bits.push({k:'halka',yarim:par,yan,x:x0+hx,y:y0+hy,vx:dx/u*v+(Math.random()-.5)*80+(k?50:0),vy:dy/u*v*.6-120-Math.random()*110,g:980,c,r:5.200,t:0,d:.75+Math.random()*.35,a:ha+k*Math.PI,va:(Math.random()-.5)*22})});burst(x0+48,y0+58,['#ffffff','#ffe9a8','#cfd8e8'],14,{k:'spark',speed:300,g:300,r:2.6,d:.35});ring(x0+48,y0+58,'#fff',58,.3)});sfx.zincir();buzz([18,22,30])};
+ /* Zincir kırılması: her halka bulunduğu yerden kopar, bir kısmı ortadan ayrılır, düşerek kaybolur. H: ekran konumlu halkalar */
+ const zincirKir=(H,c)=>{const cx=H.reduce((s,h)=>s+h[0],0)/(H.length||1);H.forEach(([x,y,a,yan],i)=>{if(P.ayar.sade&&i%3)return;const par=!yan&&i%3===0;for(let k=0;k<(par?2:1);k++)bits.push({k:'halka',yarim:par,yan,x,y,vx:(x-cx)*.9+(Math.random()-.5)*230+(k?45:0),vy:-90-Math.random()*190,g:980,c,r:5.800,t:0,d:.75+Math.random()*.4,a:a+k*Math.PI,va:(Math.random()-.5)*22});if(i%5===0)burst(x,y,['#ffffff','#ffe9a8','#cfd8e8'],4,{k:'spark',speed:240,g:300,r:2.4,d:.32})});sfx.zincir();buzz([18,22,30])};
  const buzKir=id=>{const p=rackPos(id);if(p){burst(p.x,p.y,['#d8f5ff','#8fdcff','#fff'],20,{k:'star',speed:240,r:7,d:.7});sfx.buz()}};
  return{yer:id=>{const v=views.get(id)||keep.get(id);return v?{x:v.x,y:v.y}:null},rackUst:()=>$('rack').getBoundingClientRect().top,zincirKir,buzKir,burst,scoreAt:()=>scoreAt,measure,rackPos,launch,gain,done,merge,win,reset,draw,busy:o=>{const v=views.get(o.id);return!!v&&now()<v.land}}
 })();

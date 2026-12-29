@@ -39,10 +39,10 @@ function ilerle(S,mesgul,bitti,renkDegisti){let top=0;const{L,heights:hs}=S,W=L.
   let k=Math.min(o.n,GUC[Math.min(4,o.grade)]),r=S.round;const say=[];
   for(let i=0;i<W&&say.length<k;i++){const x=(r+i)%W;if(hs[x]>=0&&L.cells[x][hs[x]]===o.c&&sutunAcik(L,hs,x))say.push(x)}
   for(const x of say){hs[x]--;o.n--;top++;S.round=(x+1)%W}
-  if(o.n===0){if(o.next){o.c=o.next.c;o.n=o.cap=o.next.n;o.next=null;renkDegisti&&renkDegisti(o)}else{S.tray.splice(j,1);S.done++;bitti&&bitti(o,j);j--}}}
+  if(o.n===0){if(o.next){o.c=o.next.c;o.n=o.cap=o.next.n;o.next=null;renkDegisti&&renkDegisti(o)}else{S.tray.splice(j,1);S.done+=o.adet||1;bitti&&bitti(o,j);j--}}}
  return top}
 function birlestir(tray,yeniId,cb){for(;;){let hit=null;for(const a of tray){if(a.next)continue;const g=tray.filter(b=>!b.next&&b.c===a.c&&b.grade===a.grade).slice(0,3);if(g.length===3){hit=g;break}}if(!hit)return;
- const ilk=tray.indexOf(hit[0]),m={id:yeniId(),c:hit[0].c,q:hit[0].q,n:hit.reduce((s,x)=>s+x.n,0),cap:hit.reduce((s,x)=>s+x.cap,0),grade:hit[0].grade+1};if(hit.some(x=>x.altin))m.altin=1;
+ const ilk=tray.indexOf(hit[0]),m={id:yeniId(),c:hit[0].c,q:hit[0].q,n:hit.reduce((s,x)=>s+x.n,0),cap:hit.reduce((s,x)=>s+x.cap,0),grade:hit[0].grade+1,adet:hit.reduce((s,x)=>s+(x.adet||1),0)};if(hit.some(x=>x.altin))m.altin=1;
  for(const x of hit)tray.splice(tray.indexOf(x),1);tray.splice(Math.min(ilk,tray.length),0,m);cb&&cb(hit,m,tray.indexOf(m))}}
 /* Makaranın kendi engeli (kuyruk sırası hariç): null | 'buz' | 'kilit' */
 function engel(S,o){if(o.buz&&S.done<o.buz)return'buz';if(o.kilit!=null&&kalanRenk(S,o.kilit))return'kilit';return null}
@@ -52,6 +52,13 @@ function secim(S,rack,o,yuva){if(onDeki(rack,o.q)!==o)return'sira';const e=engel
  if(o.zincir==null)return S.tray.length>=yuva?'dolu':[o];
  const es=rack.find(p=>p!==o&&p.zincir===o.zincir);if(!es)return S.tray.length>=yuva?'dolu':[o];
  if(onDeki(rack,es.q)!==es)return'es';const f=engel(S,es);if(f)return f;return S.tray.length+2>yuva?'iki':[o,es]}
+/* Kural: boş yuva varken oyun asla kilitlenmez. Sökülecek ip ve alınabilecek makara kalmadıysa öndeki bir makaranın
+   buzu, renk kilidi ya da zinciri kendiliğinden açılır. Açılan makarayı döndürür. */
+function engelKaldir(S,rack,yuva,left){if(left<=0||cekilebilir(S))return null;
+ // Çok renkli makara: ilk rengi kendi ikinci renginin altında kaldıysa renk sırası değişir.
+ const acik=acikRenkler(S),cift=S.tray.find(o=>o.next&&acik.has(o.next.c));if(cift){const n=cift.next;cift.next={c:cift.c,n:cift.n};cift.c=n.c;cift.n=cift.cap=n.n;return cift}
+ if(S.tray.length>=yuva)return null;const f=[];for(let q=0;q<KUYRUK;q++){const o=onDeki(rack,q);if(!o)continue;if(Array.isArray(secim(S,rack,o,yuva)))return null;f.push(o)}
+ if(!f.length)return null;const o=f.find(o=>acik.has(o.c))||f[0];if(o.zincir!=null){const z=o.zincir;for(const p of rack)if(p.zincir===z)delete p.zincir}delete o.buz;delete o.kilit;return o}
 function tikandi(S,rack,yuva,left){if(left<=0||cekilebilir(S))return false;for(let q=0;q<KUYRUK;q++){const o=onDeki(rack,q);if(o&&Array.isArray(secim(S,rack,o,yuva)))return false}return true}
 
 /* --- Çözüm denetimi: verilen sıra, reklam ve satın alma olmadan yalnızca ücretsiz yuvalarla oynanır. --- */
@@ -96,7 +103,7 @@ function kaplama(n,tohum=ZORLUK[n-1]||0){const d=bolumDeseni(n),rng=rasgele(n*13
 
 /* Taklit oyuncu: çoğunlukla en mantıklı görünen makarayı, bazen rastgele birini seçer. */
 function oyuncu(L,rng){const yuva=UCRETSIZ_YUVA,S=yeniDurum(L),rack=L.rack.map(x=>({...x,next:x.next?{...x.next}:null}));let id=1e6,left=L.TOTAL;
- while(left>0){const f=[0,1,2,3].map(i=>onDeki(rack,i)).filter(o=>o&&Array.isArray(secim(S,rack,o,yuva)));if(!f.length)return false;
+ while(left>0){if(engelKaldir(S,rack,yuva,left)){left-=yerles(S);continue}const f=[0,1,2,3].map(i=>onDeki(rack,i)).filter(o=>o&&Array.isArray(secim(S,rack,o,yuva)));if(!f.length)return false;
   const m=acikRenkler(S),iht=c=>ulasilir(S,c)-S.tray.reduce((a,o)=>a+(o.c===c?o.n:0),0);let a=f.filter(o=>m.has(o.c)&&iht(o.c)>0);if(!a.length)a=f.filter(o=>S.tray.some(t=>t.c===o.c));if(!a.length)a=f;
   const o=rng()<.6?a.sort((x,y)=>iht(y.c)-iht(x.c))[0]:a[Math.floor(rng()*a.length)];for(const x of secim(S,rack,o,yuva)){rack.splice(rack.indexOf(x),1);S.tray.push(x)}birlestir(S.tray,()=>id++);left-=yerles(S);if(tikandi(S,rack,yuva,left))return false}return true}
 function gecmeOrani(L,adet,bas=0){let k=0;for(let i=bas;i<bas+adet;i++)if(oyuncu(L,rasgele(L.n*1009+i)))k++;return k/adet}
